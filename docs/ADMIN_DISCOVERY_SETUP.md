@@ -45,9 +45,19 @@ References:
 - https://developers.google.com/search/docs/appearance/ai-features
 - https://developers.google.com/search/docs/appearance/structured-data/product-snippet
 
-## Wishcow MCP: pending connection details
+## Wishcow MCP: verified endpoint, authorization pending
 
-No MCP connection is claimed. The endpoint, transport, authentication method and intended tools must be supplied first. The existing `/api/products` is a public HTTP JSON feed, **not** an MCP server.
+Endpoint supplied by the owner: `https://team.wishcow.in/api/mcp`. Checks on 1 December 2026 found:
+
+- GET returns 405 and advertises `POST, OPTIONS`.
+- A JSON-RPC `initialize` POST with MCP's JSON/SSE Accept header returns 401, with the message `Sign in to WishCow to use this server.` No authenticated initialization or tool discovery has succeeded yet.
+- `WWW-Authenticate` points to `https://team.wishcow.in/.well-known/oauth-protected-resource/api/mcp`, which identifies the resource as **WishCow Portal**.
+- The advertised authorization-server issuer is `https://yqkzigmngxalfkjzbpfj.supabase.co/auth/v1`. Its standard metadata endpoint is `https://yqkzigmngxalfkjzbpfj.supabase.co/.well-known/oauth-authorization-server/auth/v1`.
+- Authorization-server metadata advertises authorization code, refresh tokens, S256 PKCE, a client registration endpoint, and public/confidential client authentication methods. An advertised registration endpoint does not establish that client registration is enabled or that any grant has been approved.
+
+No client has been registered, no access/refresh token has been obtained, and no tools or private account records have been accessed. A successful MCP session and the required tool permissions remain unverified. The website does not yet contain an MCP client or an OAuth callback/token-storage implementation. The existing `/api/products` is a public HTTP JSON feed, **not** an MCP server.
+
+Choose the connection target before OAuth setup: this ChatGPT/Codex workspace, the Chhajed website admin, or both. They are separate clients and do not automatically share sign-in or tool access. A website integration also needs its confirmed production origin and an approved OAuth redirect URI. Use interactive Wishcow consent; never paste passwords, access tokens or client secrets into chat or public source files.
 
 Recommended first integration: a Wishcow tool reads this public catalogue and proposes product-content drafts. Keep publishing behind an authenticated, reviewed admin action. Confirm separate authorization before giving an agent access to private parties or enquiries. Never expose the Supabase service role or admin-session secret to a browser or an MCP client.
 

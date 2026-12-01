@@ -53,8 +53,17 @@ export default async function GrowthPage() {
       <section className="mb-8 space-y-3">
         <h2 className="font-headline text-xl">Wishcow MCP</h2>
         <p>
-          Connection pending: server endpoint, transport and authentication details have not been
-          supplied or verified.
+          Endpoint supplied:{' '}
+          <a href="https://team.wishcow.in/api/mcp" className="underline">
+            team.wishcow.in/api/mcp
+          </a>
+          . Connection requires Wishcow OAuth sign-in. An unauthenticated initialization check
+          returned 401; no tools or account data have been accessed.
+        </p>
+        <p>
+          The server identifies itself as WishCow Portal and advertises authorization-code sign-in
+          with PKCE. Complete OAuth client setup and consent before testing tool discovery. This
+          website does not yet contain an MCP client or an authenticated connection.
         </p>
         <p>
           The public{' '}
