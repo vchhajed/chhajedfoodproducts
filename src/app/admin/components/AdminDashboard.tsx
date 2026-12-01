@@ -12,9 +12,14 @@ import {
 } from '@/lib/adminClient';
 import type { AdminProduct, ProductInput } from '@/lib/supabase';
 import ProductFormModal from './ProductFormModal';
+import { productPath } from '@/lib/productSeo';
 
 const inr = (n: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(n);
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -126,6 +131,20 @@ export default function AdminDashboard() {
         </button>
       }
     >
+      <nav className="flex flex-wrap gap-5 mb-6 text-sm font-body" aria-label="Admin sections">
+        <Link href="/admin" className="underline">
+          Products
+        </Link>
+        <Link href="/admin/parties" className="underline">
+          Parties & coverage
+        </Link>
+        <Link href="/admin/inquiries" className="underline">
+          Enquiries
+        </Link>
+        <Link href="/admin/growth" className="underline">
+          Product visibility & integrations
+        </Link>
+      </nav>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-5">
         <div>
           <h1 className="font-headline text-2xl font-bold text-foreground">Products</h1>
@@ -248,13 +267,7 @@ export default function AdminDashboard() {
   );
 }
 
-function Shell({
-  children,
-  right,
-}: {
-  children: React.ReactNode;
-  right?: React.ReactNode;
-}) {
+function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
@@ -300,7 +313,12 @@ function Row({
             ) : null}
           </div>
           <div className="min-w-0">
-            <p className="font-medium text-foreground truncate">{product.name}</p>
+            <Link
+              href={productPath(product)}
+              className="font-medium text-foreground hover:underline"
+            >
+              {product.name}
+            </Link>
             <p className="text-xs text-muted-foreground truncate">
               {product.brand} · {product.weight || '—'}
             </p>
@@ -315,10 +333,22 @@ function Row({
         <PriceCell value={product.sellingPrice} onSave={onPrice} disabled={busy} highlight />
       </td>
       <td className="px-3 py-3 text-center">
-        <Toggle on={product.inStock} onChange={onStock} disabled={busy} labelOn="Yes" labelOff="No" />
+        <Toggle
+          on={product.inStock}
+          onChange={onStock}
+          disabled={busy}
+          labelOn="Yes"
+          labelOff="No"
+        />
       </td>
       <td className="px-3 py-3 text-center">
-        <Toggle on={product.featured} onChange={onFeatured} disabled={busy} labelOn="★" labelOff="—" />
+        <Toggle
+          on={product.featured}
+          onChange={onFeatured}
+          disabled={busy}
+          labelOn="★"
+          labelOff="—"
+        />
       </td>
       <td className="px-3 py-3">
         <div className="flex justify-end gap-2">

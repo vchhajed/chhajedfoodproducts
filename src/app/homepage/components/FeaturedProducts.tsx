@@ -6,6 +6,7 @@ import AppImage from '@/components/ui/AppImage';
 import Icon from '@/components/ui/AppIcon';
 import { products as realProducts } from '@/data/products';
 import { useCart } from '@/context/CartContext';
+import { productPath } from '@/lib/productSeo';
 
 interface Product {
   id: number;
@@ -143,7 +144,7 @@ export default function FeaturedProducts() {
 
               <div className="p-3">
                 <h3 className="font-headline text-base font-semibold text-foreground mb-1.5">
-                  {product.name}
+                  <Link href={productPath(product)} className="hover:underline">{product.name}</Link>
                 </h3>
 
                 <p className="font-body text-xs text-muted-foreground mb-2 line-clamp-2">

@@ -27,14 +27,28 @@ const InquiryForm: React.FC = () => {
     email: '',
     phone: '',
     company: '',
-    message: ''
+    message: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [product, setProduct] = useState('');
 
   useEffect(() => {
     setIsHydrated(true);
+    const requestedProduct =
+      new URLSearchParams(window.location.search).get('product')?.slice(0, 300) || '';
+    setProduct(requestedProduct);
+    const sample = new URLSearchParams(window.location.search).get('intent') === 'sample';
+    if (requestedProduct)
+      setFormData((prev) => ({
+        ...prev,
+        inquiryType: sample ? 'general' : 'bulk',
+        message: sample
+          ? `I would like to ask about sample availability for ${requestedProduct}.`
+          : `I would like to enquire about ${requestedProduct}.`,
+      }));
   }, []);
 
   const inquiryTypes = [
@@ -43,7 +57,7 @@ const InquiryForm: React.FC = () => {
     { value: 'bulk', label: 'Bulk Order' },
     { value: 'distributor', label: 'Become a Distributor' },
     { value: 'quality', label: 'Quality Concern' },
-    { value: 'export', label: 'Export Inquiry' }
+    { value: 'export', label: 'Export Inquiry' },
   ];
 
   const validateForm = (): boolean => {
@@ -81,11 +95,11 @@ const InquiryForm: React.FC = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     if (!isHydrated) return;
-    
+
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name as keyof FormErrors]) {
-      setErrors(prev => ({ ...prev, [name]: undefined }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
@@ -98,9 +112,22 @@ const InquiryForm: React.FC = () => {
     }
 
     setIsSubmitting(true);
-
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
+    setSubmitError('');
+    setSubmitSuccess(false);
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, product }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.saved)
+        throw new Error(result.error || 'Your inquiry was not saved. Please try again.');
+    } catch (err) {
+      setIsSubmitting(false);
+      setSubmitError((err as Error).message);
+      return;
+    }
     setIsSubmitting(false);
     setSubmitSuccess(true);
     setFormData({
@@ -109,7 +136,7 @@ const InquiryForm: React.FC = () => {
       email: '',
       phone: '',
       company: '',
-      message: ''
+      message: '',
     });
 
     setTimeout(() => {
@@ -126,28 +153,43 @@ const InquiryForm: React.FC = () => {
               Send Us Your Inquiry
             </h2>
             <p className="font-body text-lg text-muted-foreground">
-              Fill out the form below and our team will get back to you within 24 hours
+              Send your product or business enquiry to our team
             </p>
           </div>
 
           {submitSuccess && (
             <div className="mb-8 p-4 bg-success/10 border border-success rounded-lg flex items-start space-x-3">
-              <Icon name="CheckCircleIcon" size={24} className="text-success flex-shrink-0 mt-0.5" />
+              <Icon
+                name="CheckCircleIcon"
+                size={24}
+                className="text-success flex-shrink-0 mt-0.5"
+              />
               <div>
                 <h3 className="font-cta font-semibold text-success mb-1">
                   Inquiry Submitted Successfully!
                 </h3>
                 <p className="font-body text-sm text-foreground">
-                  Thank you for contacting Chhajed Food Products. Our team will review your inquiry and respond within 24 hours.
+                  Your inquiry has been saved for our team to review.
                 </p>
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-6 md:p-8 shadow-warm">
+          {submitError && (
+            <p role="alert" className="text-destructive mb-4">
+              {submitError}
+            </p>
+          )}
+          <form
+            onSubmit={handleSubmit}
+            className="bg-card border border-border rounded-lg p-6 md:p-8 shadow-warm"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="md:col-span-2">
-                <label htmlFor="inquiryType" className="block font-body font-medium text-foreground mb-2">
+                <label
+                  htmlFor="inquiryType"
+                  className="block font-body font-medium text-foreground mb-2"
+                >
                   Inquiry Type <span className="text-destructive">*</span>
                 </label>
                 <select
@@ -158,7 +200,7 @@ const InquiryForm: React.FC = () => {
                   disabled={!isHydrated}
                   className="w-full px-4 py-3 font-body text-foreground bg-background border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                 >
-                  {inquiryTypes.map(type => (
+                  {inquiryTypes.map((type) => (
                     <option key={type.value} value={type.value}>
                       {type.label}
                     </option>
@@ -167,7 +209,10 @@ const InquiryForm: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="fullName" className="block font-body font-medium text-foreground mb-2">
+                <label
+                  htmlFor="fullName"
+                  className="block font-body font-medium text-foreground mb-2"
+                >
                   Full Name <span className="text-destructive">*</span>
                 </label>
                 <input
@@ -230,7 +275,10 @@ const InquiryForm: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="company" className="block font-body font-medium text-foreground mb-2">
+                <label
+                  htmlFor="company"
+                  className="block font-body font-medium text-foreground mb-2"
+                >
                   Company Name <span className="text-muted-foreground text-sm">(Optional)</span>
                 </label>
                 <input
@@ -246,7 +294,10 @@ const InquiryForm: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="message" className="block font-body font-medium text-foreground mb-2">
+                <label
+                  htmlFor="message"
+                  className="block font-body font-medium text-foreground mb-2"
+                >
                   Message <span className="text-destructive">*</span>
                 </label>
                 <textarea

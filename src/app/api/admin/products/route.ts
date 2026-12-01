@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { guardAdminRoute } from '@/lib/adminAuth';
+import { parseProductContent } from '@/lib/productContent';
 import {
   getSupabaseAdmin,
   PRODUCTS_TABLE,
@@ -57,6 +58,15 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Expected a product object.' }, { status: 400 });
+  }
+  try {
+    if (body.content !== undefined) body.content = parseProductContent(body.content);
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 
   for (const field of REQUIRED_FIELDS) {

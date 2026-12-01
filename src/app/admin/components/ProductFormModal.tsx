@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadProductImage } from '@/lib/adminClient';
 import type { AdminProduct, ProductInput } from '@/lib/supabase';
+import type { ProductContent } from '@/lib/productContent';
 
 const CATEGORY_SUGGESTIONS = ['Dips & Spreads', 'Syrups', 'Chatni', 'Sweet Chatni', 'Fragrances'];
 const BRAND_SUGGESTIONS = ['Divya Kamal', 'Divya Samrat', 'Tajmahak', "Yuhvi's"];
@@ -30,6 +31,7 @@ function emptyForm(): ProductInput {
     nutritional: { calories: 0, protein: 0, carbs: 0, fat: 0 },
     inStock: true,
     featured: false,
+    content: {},
   };
 }
 
@@ -49,6 +51,7 @@ function fromProduct(p: AdminProduct): ProductInput {
     nutritional: p.nutritional,
     inStock: p.inStock,
     featured: p.featured,
+    content: p.content || {},
   };
 }
 
@@ -82,6 +85,10 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
     }));
   }
 
+  function setContent<K extends keyof ProductContent>(key: K, value: ProductContent[K]) {
+    set('content', { ...form.content, [key]: value });
+  }
+
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -106,10 +113,7 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
     if (!form.brand.trim()) return setError('Brand is required.');
     setSaving(true);
     try {
-      await onSave(
-        { ...form, alt: form.alt.trim() || form.name.trim() },
-        initial?.id
-      );
+      await onSave({ ...form, alt: form.alt.trim() || form.name.trim() }, initial?.id);
       onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -141,7 +145,12 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className={labelCls}>Product name *</label>
-              <input className={inputCls} value={form.name} onChange={(e) => set('name', e.target.value)} required />
+              <input
+                className={inputCls}
+                value={form.name}
+                onChange={(e) => set('name', e.target.value)}
+                required
+              />
             </div>
 
             <div>
@@ -229,6 +238,105 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
             </div>
           </div>
 
+          <fieldset className="space-y-4 border-t border-border pt-5">
+            <legend className="font-headline text-lg">Product page & search appearance</legend>
+            <p className="text-sm text-muted-foreground">
+              Add verified product facts. These appear on the public product page and help buyers
+              find clear answers. Blank facts stay hidden.
+            </p>
+            {(
+              [
+                ['seoTitle', 'Search title', 120],
+                ['seoDescription', 'Search description', 320],
+                ['ingredients', 'Ingredients', 2000],
+                ['allergens', 'Allergens', 1000],
+                ['storage', 'Storage instructions', 1000],
+                ['shelfLife', 'Shelf life', 500],
+                ['minimumOrder', 'Minimum order / bulk packs', 500],
+                ['applications', 'Uses and preparation guidance', 2000],
+              ] as const
+            ).map(([key, label, limit]) => (
+              <div key={key}>
+                <label htmlFor={`content-${key}`} className={labelCls}>
+                  {label}
+                </label>
+                <textarea
+                  id={`content-${key}`}
+                  className={inputCls}
+                  maxLength={limit}
+                  value={form.content?.[key] || ''}
+                  onChange={(e) => setContent(key, e.target.value)}
+                  rows={key === 'seoTitle' ? 1 : 2}
+                />
+              </div>
+            ))}
+            <div className="space-y-3">
+              <h3 className="font-medium">Product questions & answers</h3>
+              {(form.content?.faqs || []).map((faq, i) => (
+                <div key={i} className="space-y-2 border border-border rounded-lg p-3">
+                  <label className={labelCls} htmlFor={`faq-question-${i}`}>
+                    Question {i + 1}
+                  </label>
+                  <input
+                    id={`faq-question-${i}`}
+                    className={inputCls}
+                    required
+                    maxLength={240}
+                    value={faq.question}
+                    onChange={(e) =>
+                      setContent(
+                        'faqs',
+                        form.content!.faqs!.map((f, j) =>
+                          j === i ? { ...f, question: e.target.value } : f
+                        )
+                      )
+                    }
+                  />
+                  <label className={labelCls} htmlFor={`faq-answer-${i}`}>
+                    Answer
+                  </label>
+                  <textarea
+                    id={`faq-answer-${i}`}
+                    className={inputCls}
+                    required
+                    maxLength={2000}
+                    value={faq.answer}
+                    onChange={(e) =>
+                      setContent(
+                        'faqs',
+                        form.content!.faqs!.map((f, j) =>
+                          j === i ? { ...f, answer: e.target.value } : f
+                        )
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="text-sm underline"
+                    onClick={() =>
+                      setContent(
+                        'faqs',
+                        form.content!.faqs!.filter((_, j) => j !== i)
+                      )
+                    }
+                  >
+                    Remove question
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="text-sm underline"
+                disabled={(form.content?.faqs?.length || 0) >= 10}
+                onClick={() =>
+                  setContent('faqs', [...(form.content?.faqs || []), { question: '', answer: '' }])
+                }
+              >
+                Add a question
+              </button>
+            </div>
+          </fieldset>
+
           {/* Image */}
           <div>
             <label className={labelCls}>Product image</label>
@@ -238,7 +346,9 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={form.image} alt="preview" className="h-full w-full object-contain" />
                 ) : (
-                  <span className="text-[10px] text-muted-foreground text-center px-1">No image</span>
+                  <span className="text-[10px] text-muted-foreground text-center px-1">
+                    No image
+                  </span>
                 )}
               </div>
               <div className="flex-1 space-y-2">
@@ -256,12 +366,25 @@ export default function ProductFormModal({ initial, onClose, onSave }: Props) {
                   value={form.image}
                   onChange={(e) => set('image', e.target.value)}
                 />
-                <p className="text-[11px] text-muted-foreground">JPG, PNG, WebP, AVIF or GIF · up to 5 MB.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  JPG, PNG, WebP, AVIF or GIF · up to 5 MB.
+                </p>
               </div>
             </div>
           </div>
 
           {/* Dietary */}
+          <div>
+            <label htmlFor="product-alt" className={labelCls}>
+              Image description
+            </label>
+            <input
+              id="product-alt"
+              className={inputCls}
+              value={form.alt}
+              onChange={(e) => set('alt', e.target.value)}
+            />
+          </div>
           <div>
             <label className={labelCls}>Dietary tags</label>
             <div className="flex flex-wrap gap-2">
