@@ -141,10 +141,10 @@ const Footer: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <Icon name="EnvelopeIcon" size={16} className="opacity-80" />
                 <a
-                  href="mailto:info@chhajedfoods.com"
+                  href="mailto:chhajjedfoods@gmail.com"
                   className="font-body text-sm opacity-80 hover:opacity-100 transition-opacity"
                 >
-                  info@chhajedfoods.com
+                  chhajjedfoods@gmail.com
                 </a>
               </div>
             </div>
