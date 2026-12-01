@@ -3,9 +3,10 @@ import Icon from '@/components/ui/AppIcon';
 
 const OfficeLocation: React.FC = () => {
   const officeDetails = {
-    name: 'Chhajed Food Products Pvt. Ltd.',
-    address: 'Plot No. 45, Food Processing Zone, Chakan Industrial Area, Pune - 410501, Maharashtra, India',
-    coordinates: { lat: 18.7606, lng: 73.8636 },
+    name: 'Chhajed Food Products',
+    address: 'Sr. No. 14/1, Sai Industrial Estate, Godown No. 14/1K, Mangdewadi, Katraj, Pune - 411046, Maharashtra, India',
+    directionsUrl: 'https://maps.app.goo.gl/gXLFS6wgvyLxdpZb8',
+    mapQuery: 'Chhajed Food Products, Sai Industrial Estate, Mangdewadi, Katraj, Pune 411046',
     hours: [
       { day: 'Monday - Friday', time: '9:00 AM - 6:00 PM' },
       { day: 'Saturday', time: '9:00 AM - 2:00 PM' },
@@ -84,7 +85,7 @@ const OfficeLocation: React.FC = () => {
                   <strong className="text-foreground">Note:</strong> Factory visits require prior appointment. Please contact us at least 48 hours in advance to schedule your visit.
                 </p>
                 <a
-                  href={`https://www.google.com/maps?q=${officeDetails.coordinates.lat},${officeDetails.coordinates.lng}`}
+                  href={officeDetails.directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-2 px-6 py-2.5 font-cta font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-md shadow-warm-sm transition-all duration-300"
@@ -103,7 +104,7 @@ const OfficeLocation: React.FC = () => {
               loading="lazy"
               title="Chhajed Food Products Office Location"
               referrerPolicy="no-referrer-when-downgrade"
-              src={`https://www.google.com/maps?q=${officeDetails.coordinates.lat},${officeDetails.coordinates.lng}&z=14&output=embed`}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(officeDetails.mapQuery)}&z=15&output=embed`}
               className="border-0"
             />
           </div>
