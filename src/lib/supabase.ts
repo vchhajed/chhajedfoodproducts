@@ -53,6 +53,7 @@ export function getSupabaseAdmin(): SupabaseClient | null {
 
 export interface ProductRow {
   content?: ProductContent | null;
+  label_image?: string | null;
   id: number;
   name: string;
   brand: string;
@@ -78,6 +79,7 @@ const EMPTY_NUTRITION: Product['nutritional'] = { calories: 0, protein: 0, carbs
 export function rowToProduct(row: ProductRow): Product {
   return {
     content: row.content || {},
+    labelImage: row.label_image || undefined,
     id: row.id,
     name: row.name,
     brand: row.brand,
@@ -113,6 +115,7 @@ export function rowToAdminProduct(row: ProductRow): AdminProduct {
 /** Payload accepted by the admin create/update API. */
 export interface ProductInput {
   content?: ProductContent;
+  labelImage?: string;
   name: string;
   brand: string;
   category: string;
@@ -133,6 +136,7 @@ export interface ProductInput {
 export function productInputToRow(input: Partial<ProductInput>): Partial<ProductRow> {
   const row: Partial<ProductRow> = {};
   if (input.content !== undefined) row.content = parseProductContent(input.content);
+  if (input.labelImage !== undefined) row.label_image = input.labelImage.trim();
   if (input.name !== undefined) row.name = input.name.trim();
   if (input.brand !== undefined) row.brand = input.brand.trim();
   if (input.category !== undefined) row.category = input.category.trim();
