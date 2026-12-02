@@ -35,8 +35,8 @@ const ContactMethods: React.FC = () => {
       icon: 'EnvelopeIcon',
       title: 'Email Us',
       description: 'Send us your queries and we\'ll respond within 24 hours',
-      action: 'mailto:chhajjedfoods@gmail.com',
-      actionLabel: 'chhajjedfoods@gmail.com',
+      action: 'mailto:chhajedfoodproducts@gmail.com',
+      actionLabel: 'chhajedfoodproducts@gmail.com',
       availability: '24/7 - Response within 24 hours'
     },
     {
