@@ -1,7 +1,9 @@
 import type { ProductContent } from '@/lib/productContent';
+import { labelProducts, labelOverrides } from './labelProducts';
 
 export interface Product {
   content?: ProductContent;
+  labelImage?: string;
   id: number;
   name: string;
   brand: string;
@@ -24,7 +26,7 @@ export interface Product {
   featured: boolean;
 }
 
-export const products: Product[] = [
+const baseProducts: Product[] = [
   // Divya Kamal Dips - Premium Regular Choco Dip (from price list)
   {
     id: 1,
@@ -984,4 +986,9 @@ export const products: Product[] = [
     inStock: true,
     featured: false
   }
+];
+
+export const products: Product[] = [
+  ...baseProducts.map((p) => ({ ...p, ...(labelOverrides[p.id] ?? {}) })),
+  ...labelProducts,
 ];
