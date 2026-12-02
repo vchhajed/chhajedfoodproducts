@@ -7,6 +7,7 @@ import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/products';
 import Link from 'next/link';
 import { productPath } from '@/lib/productSeo';
+import Lightbox from '@/components/gallery/Lightbox';
 
 interface ProductCardProps {
   product: Product;
@@ -22,6 +23,7 @@ export default function ProductCard({ product, variants = [], onSampleRequest, o
   const [addedToCart, setAddedToCart] = useState(false);
   const [addedQuantity, setAddedQuantity] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [viewer, setViewer] = useState<number | null>(null);
   const { addToCart } = useCart();
 
   const hasMultipleVariants = allVariants.length > 1;
@@ -48,7 +50,12 @@ export default function ProductCard({ product, variants = [], onSampleRequest, o
     <div className="bg-card rounded-xl shadow-warm overflow-hidden border border-border hover:shadow-warm-lg transition-all duration-300 flex flex-col h-full group">
       {/* Image Container - Fixed aspect ratio with full image visibility */}
       <div className="relative bg-gradient-to-b from-muted/50 to-muted p-2 sm:p-4">
-        <div className="relative aspect-square w-full">
+        <button
+          type="button"
+          onClick={() => setViewer(0)}
+          aria-label={`Enlarge ${selectedVariant.name} image`}
+          className="relative block aspect-square w-full cursor-zoom-in"
+        >
           <AppImage
             src={selectedVariant.image}
             alt={selectedVariant.alt}
@@ -63,7 +70,31 @@ export default function ProductCard({ product, variants = [], onSampleRequest, o
               <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
             </div>
           )}
-        </div>
+        </button>
+        {selectedVariant.labelImage && selectedVariant.labelImage !== selectedVariant.image && (
+          <button
+            type="button"
+            onClick={() => setViewer(1)}
+            aria-label={`View ${selectedVariant.name} pack label`}
+            className="absolute bottom-2 right-2 z-10 h-14 w-14 sm:h-16 sm:w-16 rounded-md border border-border bg-white shadow-warm-sm overflow-hidden"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={selectedVariant.labelImage} alt="" className="h-full w-full object-contain" />
+            <span className="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] leading-4 text-center">Label</span>
+          </button>
+        )}
+        {viewer !== null && (
+          <Lightbox
+            startIndex={viewer}
+            onClose={() => setViewer(null)}
+            images={[
+              { src: selectedVariant.image, alt: selectedVariant.alt, caption: 'Photo' },
+              ...(selectedVariant.labelImage && selectedVariant.labelImage !== selectedVariant.image
+                ? [{ src: selectedVariant.labelImage, alt: `${selectedVariant.name} pack label`, caption: 'Label' }]
+                : []),
+            ]}
+          />
+        )}
 
         {/* Badges */}
         <div className="absolute top-2 left-2 flex flex-col gap-2">

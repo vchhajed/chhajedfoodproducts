@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import ProductGallery from '@/components/gallery/ProductGallery';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import Header from '@/components/common/Header';
@@ -73,28 +74,14 @@ export default async function ProductPage({ params }: { params: { slug: string }
           {p.name}
         </nav>
         <div className="grid md:grid-cols-2 gap-10">
-          <div className="space-y-4">
-            <div className="relative aspect-square bg-muted rounded-xl">
-              <AppImage
-                src={p.image}
-                alt={p.alt || p.name}
-                fill
-                objectFit="contain"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-            {p.labelImage && p.labelImage !== p.image && (
-              <div className="relative aspect-square bg-muted rounded-xl">
-                <AppImage
-                  src={p.labelImage}
-                  alt={`${p.brand} ${p.name} ${p.weight} pack label`}
-                  fill
-                  objectFit="contain"
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                />
-              </div>
-            )}
-          </div>
+          <ProductGallery
+            images={[
+              { src: p.image, alt: p.alt || p.name, caption: 'Photo' },
+              ...(p.labelImage && p.labelImage !== p.image
+                ? [{ src: p.labelImage, alt: `${p.brand} ${p.name} ${p.weight} pack label`, caption: 'Label' }]
+                : []),
+            ]}
+          />
           <div>
             <p className="text-muted-foreground mb-2">
               {p.brand} · {p.category}
