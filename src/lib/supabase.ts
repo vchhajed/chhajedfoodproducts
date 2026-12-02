@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { products as staticProducts, type Product } from '@/data/products';
+import { parseProductContent, type ProductContent } from '@/lib/productContent';
 
 export const PRODUCTS_TABLE = 'cfp_products';
 export const PRODUCT_IMAGE_BUCKET =
@@ -11,22 +12,19 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 function isPlaceholder(value: string): boolean {
   return (
-    !value ||
-    value.includes('dummy') ||
-    value.includes('your-') ||
-    value.includes('updateyour')
+    !value || value.includes('dummy') || value.includes('your-') || value.includes('updateyour')
   );
 }
 
-export const isSupabaseConfigured = !isPlaceholder(SUPABASE_URL) && !isPlaceholder(SUPABASE_ANON_KEY);
+export const isSupabaseConfigured =
+  !isPlaceholder(SUPABASE_URL) && !isPlaceholder(SUPABASE_ANON_KEY);
 export const isSupabaseAdminConfigured =
   !isPlaceholder(SUPABASE_URL) && !isPlaceholder(SUPABASE_SERVICE_ROLE_KEY);
 
 // Next.js patches global fetch and caches GET requests by default inside route
 // handlers / RSC. Force every Supabase request to bypass that data cache so the
 // storefront always reflects the latest admin edits.
-const noStoreFetch: typeof fetch = (input, init) =>
-  fetch(input, { ...init, cache: 'no-store' });
+const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...init, cache: 'no-store' });
 
 /** Public, anon-key client. Safe for the browser and RSC reads. Null when unconfigured. */
 export function getSupabase(): SupabaseClient | null {
@@ -54,6 +52,7 @@ export function getSupabaseAdmin(): SupabaseClient | null {
 // ---------------------------------------------------------------------------
 
 export interface ProductRow {
+  content?: ProductContent | null;
   id: number;
   name: string;
   brand: string;
@@ -78,6 +77,7 @@ const EMPTY_NUTRITION: Product['nutritional'] = { calories: 0, protein: 0, carbs
 
 export function rowToProduct(row: ProductRow): Product {
   return {
+    content: row.content || {},
     id: row.id,
     name: row.name,
     brand: row.brand,
@@ -112,6 +112,7 @@ export function rowToAdminProduct(row: ProductRow): AdminProduct {
 
 /** Payload accepted by the admin create/update API. */
 export interface ProductInput {
+  content?: ProductContent;
   name: string;
   brand: string;
   category: string;
@@ -131,6 +132,7 @@ export interface ProductInput {
 
 export function productInputToRow(input: Partial<ProductInput>): Partial<ProductRow> {
   const row: Partial<ProductRow> = {};
+  if (input.content !== undefined) row.content = parseProductContent(input.content);
   if (input.name !== undefined) row.name = input.name.trim();
   if (input.brand !== undefined) row.brand = input.brand.trim();
   if (input.category !== undefined) row.category = input.category.trim();

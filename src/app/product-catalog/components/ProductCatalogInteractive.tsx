@@ -5,8 +5,7 @@ import Icon from '@/components/ui/AppIcon';
 import ProductCard from './ProductCard';
 import FilterSidebar from './FilterSidebar';
 import ProductComparisonModal from './ProductComparisonModal';
-import SampleRequestModal from './SampleRequestModal';
-import BulkInquiryModal from './BulkInquiryModal';
+import { useRouter } from 'next/navigation';
 import { products as realProducts, type Product } from '@/data/products';
 
 // Group products by name and brand to create variants
@@ -72,6 +71,7 @@ interface ProductCatalogInteractiveProps {
 }
 
 export default function ProductCatalogInteractive({ initialProducts }: ProductCatalogInteractiveProps) {
+  const router = useRouter();
   const sourceProducts: Product[] =
     initialProducts && initialProducts.length > 0 ? initialProducts : realProducts;
   const initialGroups = useMemo(() => groupProductsByNameAndBrand(sourceProducts), [sourceProducts]);
@@ -84,9 +84,6 @@ export default function ProductCatalogInteractive({ initialProducts }: ProductCa
   const [showFilters, setShowFilters] = useState(false);
   const [comparisonProducts, setComparisonProducts] = useState<Product[]>([]);
   const [showComparison, setShowComparison] = useState(false);
-  const [sampleRequestProduct, setSampleRequestProduct] = useState<string | null>(null);
-  const [bulkInquiryProduct, setBulkInquiryProduct] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
     brands: [],
@@ -210,50 +207,16 @@ export default function ProductCatalogInteractive({ initialProducts }: ProductCa
   const handleSampleRequest = (productId: number) => {
     const product = sourceProducts.find((p) => p.id === productId);
     if (product) {
-      setSampleRequestProduct(product.name);
+      router.push(`/contact?intent=sample&product=${encodeURIComponent(product.name + ' ' + product.weight)}`);
     }
   };
 
   const handleBulkInquiry = (productId: number) => {
     const product = sourceProducts.find((p) => p.id === productId);
     if (product) {
-      setBulkInquiryProduct(product.name);
+      router.push(`/contact?product=${encodeURIComponent(product.name + ' ' + product.weight)}`);
     }
   };
-
-  const handleSampleRequestSubmit = (data: any) => {
-    console.log('Sample request submitted:', data);
-    setSampleRequestProduct(null);
-    setSuccessMessage('Sample request submitted successfully! We will contact you soon.');
-    setTimeout(() => setSuccessMessage(null), 5000);
-  };
-
-  const handleBulkInquirySubmit = (data: any) => {
-    console.log('Bulk inquiry submitted:', data);
-    setBulkInquiryProduct(null);
-    setSuccessMessage('Bulk inquiry submitted successfully! Our team will reach out to you shortly.');
-    setTimeout(() => setSuccessMessage(null), 5000);
-  };
-
-  if (!isHydrated) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
-          <div className="animate-pulse space-y-4 sm:space-y-6 md:space-y-8">
-            <div className="h-8 sm:h-10 md:h-12 bg-muted rounded w-2/3 sm:w-1/2 md:w-1/3"></div>
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-              <div className="h-64 sm:h-80 lg:h-96 bg-muted rounded hidden lg:block"></div>
-              <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) =>
-                <div key={i} className="h-64 sm:h-80 md:h-96 bg-muted rounded"></div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>);
-
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -263,23 +226,10 @@ export default function ProductCatalogInteractive({ initialProducts }: ProductCa
             Product Catalog
           </h1>
           <p className="font-body text-sm sm:text-base md:text-lg text-muted-foreground max-w-3xl">
-            Explore our complete range of premium snacks, dips, nuts, and pasta products. Filter by
+            Explore dips, spreads, syrups, chatni and fragrances. Filter by
             brand, dietary preferences, and more to find exactly what you need.
           </p>
         </div>
-
-        {successMessage &&
-        <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-success/10 border border-success rounded-lg flex items-start gap-2 sm:gap-3">
-            <Icon name="CheckCircleIcon" size={20} variant="solid" className="sm:w-6 sm:h-6 text-success flex-shrink-0 mt-0.5" />
-            <p className="font-body text-xs sm:text-sm text-success flex-grow">{successMessage}</p>
-            <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-success hover:text-success/80 flex-shrink-0">
-
-              <Icon name="XMarkIcon" size={18} variant="outline" className="sm:w-5 sm:h-5" />
-            </button>
-          </div>
-        }
 
         <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:gap-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -438,21 +388,6 @@ export default function ProductCatalogInteractive({ initialProducts }: ProductCa
 
       }
 
-      {sampleRequestProduct &&
-      <SampleRequestModal
-        productName={sampleRequestProduct}
-        onClose={() => setSampleRequestProduct(null)}
-        onSubmit={handleSampleRequestSubmit} />
-
-      }
-
-      {bulkInquiryProduct &&
-      <BulkInquiryModal
-        productName={bulkInquiryProduct}
-        onClose={() => setBulkInquiryProduct(null)}
-        onSubmit={handleBulkInquirySubmit} />
-
-      }
     </div>);
 
 }

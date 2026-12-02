@@ -1,4 +1,7 @@
+import type { ProductContent } from '@/lib/productContent';
+
 export interface Product {
+  content?: ProductContent;
   id: number;
   name: string;
   brand: string;

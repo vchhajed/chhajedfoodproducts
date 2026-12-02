@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { guardAdminRoute } from '@/lib/adminAuth';
+import { parseProductContent } from '@/lib/productContent';
 import {
   getSupabaseAdmin,
   PRODUCTS_TABLE,
@@ -38,6 +39,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Expected a product object.' }, { status: 400 });
+  }
+  try {
+    if (body.content !== undefined) body.content = parseProductContent(body.content);
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 
   const row = productInputToRow(body);
@@ -91,7 +101,11 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const imagePath = existing?.image as string | undefined;
   if (imagePath && imagePath.includes(`/${PRODUCT_IMAGE_BUCKET}/`)) {
     const key = imagePath.split(`/${PRODUCT_IMAGE_BUCKET}/`)[1];
-    if (key) await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([key]).catch(() => {});
+    if (key)
+      await supabase.storage
+        .from(PRODUCT_IMAGE_BUCKET)
+        .remove([key])
+        .catch(() => {});
   }
 
   return NextResponse.json({ ok: true });
