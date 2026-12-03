@@ -530,7 +530,7 @@ export const labelProducts: Product[] = [
 /** Existing catalogue entries: attach the label image and bring price and pack size in line with the list. */
 export const labelOverrides: Record<number, Partial<Product>> = {
   33: {"labelImage": "/products/labels/divya-samrat-watermelon-chatni.jpg", "mrp": 330, "sellingPrice": 200, "weight": "1kg", "image": "/products/photos/divya-samrat-watermelon-chatni.jpg"},
-  42: {"labelImage": "/products/labels/divya-samrat-khus-chatni.jpg", "mrp": 210, "sellingPrice": 175, "weight": "900g", "image": "/products/photos/divya-samrat-khus-chatni.jpg"},
+  42: {"labelImage": "/products/labels/divya-samrat-khus-chatni.jpg", "mrp": 210, "sellingPrice": 175, "weight": "1kg", "image": "/products/photos/divya-samrat-khus-chatni.jpg"},
   37: {"labelImage": "/products/labels/divya-samrat-pineapple-chatni.jpg", "mrp": 210, "sellingPrice": 175, "weight": "1kg", "image": "/products/photos/divya-samrat-pineapple-chatni.jpg"},
   34: {"labelImage": "/products/labels/divya-samrat-strawberry-chatni.jpg", "mrp": 330, "sellingPrice": 200, "weight": "1kg", "image": "/products/photos/divya-samrat-strawberry-chatni.jpg"},
   45: {"labelImage": "/products/labels/divya-samrat-kesar-chatni.jpg", "mrp": 200, "sellingPrice": 160, "weight": "1kg", "image": "/products/photos/divya-samrat-kesar-chatni.jpg"},
