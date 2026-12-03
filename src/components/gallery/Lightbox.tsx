@@ -17,11 +17,15 @@ interface LightboxProps {
 /** Full-screen image viewer: swipe or use arrows to move, tap the dark area or press Esc to close. */
 export default function Lightbox({ images, startIndex = 0, onClose }: LightboxProps) {
   const [index, setIndex] = useState(Math.min(Math.max(startIndex, 0), images.length - 1));
+  const [zoomed, setZoomed] = useState(false);
   const touchX = useRef<number | null>(null);
   const many = images.length > 1;
 
   const go = useCallback(
-    (step: number) => setIndex((i) => (i + step + images.length) % images.length),
+    (step: number) => {
+      setZoomed(false);
+      setIndex((i) => (i + step + images.length) % images.length);
+    },
     [images.length]
   );
 
@@ -52,7 +56,7 @@ export default function Lightbox({ images, startIndex = 0, onClose }: LightboxPr
       onClick={onClose}
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
-        if (touchX.current === null || !many) return;
+        if (touchX.current === null || !many || zoomed) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
         touchX.current = null;
         if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
@@ -72,16 +76,29 @@ export default function Lightbox({ images, startIndex = 0, onClose }: LightboxPr
           ×
         </button>
       </div>
-      <div className="relative flex-1 min-h-0 flex items-center justify-center p-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={current.src}
-          alt={current.alt}
-          onClick={(e) => e.stopPropagation()}
-          className="max-h-full max-w-full object-contain bg-white rounded-lg"
-          style={{ touchAction: 'pinch-zoom' }}
-        />
-        {many && (
+      <div className="relative flex-1 min-h-0">
+        <div
+          className={`h-full w-full p-2 ${zoomed ? 'overflow-auto' : 'flex items-center justify-center'}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={current.src}
+            alt={current.alt}
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomed((z) => !z);
+            }}
+            className={`bg-white rounded-lg ${
+              zoomed
+                ? 'max-w-none h-[70vh] w-auto cursor-zoom-out'
+                : 'max-h-full max-w-full object-contain cursor-zoom-in'
+            }`}
+          />
+        </div>
+        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-y-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 text-white text-xs px-3 py-1">
+          {zoomed ? 'Scroll to read · tap to zoom out' : 'Tap image to zoom in'}
+        </span>
+        {many && !zoomed && (
           <>
             <button
               type="button"
@@ -115,7 +132,10 @@ export default function Lightbox({ images, startIndex = 0, onClose }: LightboxPr
               key={img.src}
               type="button"
               aria-label={img.caption || img.alt}
-              onClick={() => setIndex(i)}
+              onClick={() => {
+                setZoomed(false);
+                setIndex(i);
+              }}
               className={`h-14 w-14 rounded-md overflow-hidden border-2 bg-white ${
                 i === index ? 'border-white' : 'border-transparent opacity-60'
               }`}
