@@ -10,6 +10,11 @@ export interface PartyRecord {
   latitude: number | null;
   longitude: number | null;
   sourceNote: string;
+  /** From the debtors list. */
+  gstin: string;
+  debtorSalesPerson: string;
+  buyerAddress: string;
+  inDebtors: boolean;
 }
 
 export function validateParty(value: unknown): PartyRecord {
@@ -42,6 +47,11 @@ export function validateParty(value: unknown): PartyRecord {
       throw new Error(`Invalid ${key}.`);
     return value;
   }
+  const gstin = text('gstin', 40).replace(/\s+/g, '').toUpperCase();
+  if (gstin && !/^[0-9A-Z]{15}$/.test(gstin))
+    throw new Error('GSTIN must be 15 letters/digits, or left blank.');
+  const inDebtors = p.inDebtors === undefined ? false : p.inDebtors;
+  if (typeof inDebtors !== 'boolean') throw new Error('In debtors must be yes or no.');
   const latitude = coordinate('latitude', 90),
     longitude = coordinate('longitude', 180);
   if ((latitude === null) !== (longitude === null))
@@ -58,6 +68,10 @@ export function validateParty(value: unknown): PartyRecord {
     state: text('state', 100),
     area: text('area', 300),
     sourceNote: text('sourceNote', 2000),
+    gstin,
+    debtorSalesPerson: text('debtorSalesPerson', 160),
+    buyerAddress: text('buyerAddress', 1000),
+    inDebtors,
   };
 }
 
@@ -112,6 +126,10 @@ export function partiesFromCsv(text: string): PartyRecord[] {
     latitude: ['latitude', 'lat'],
     longitude: ['longitude', 'lon', 'lng'],
     sourceNote: ['sourcenote', 'debtorssourcekey', 'sourcekeys'],
+    gstin: ['gstin', 'gstinuin', 'gstno'],
+    debtorSalesPerson: ['debtorsalesperson', 'debtorssalesperson'],
+    buyerAddress: ['buyeraddress', 'address'],
+    inDebtors: ['indebtors', 'indebtorslist'],
   };
   const seen = new Set<string>();
   return rows.slice(1).map((row, i) => {
@@ -121,6 +139,7 @@ export function partiesFromCsv(text: string): PartyRecord[] {
       const value = index >= 0 ? (row[index] || '').trim() : '';
       if (['latitude', 'longitude'].includes(key)) input[key] = value === '' ? null : Number(value);
       else if (key === 'registerEntries') input[key] = value === '' ? 0 : Number(value);
+      else if (key === 'inDebtors') input[key] = /^(y|yes|true|1)$/i.test(value);
       else if (value) input[key] = value;
     }
     try {
@@ -147,6 +166,10 @@ export function partyToRow(p: PartyRecord) {
     latitude: p.latitude,
     longitude: p.longitude,
     source_note: p.sourceNote,
+    gstin: p.gstin,
+    debtor_sales_person: p.debtorSalesPerson,
+    buyer_address: p.buyerAddress,
+    in_debtors: p.inDebtors,
   };
 }
 
@@ -163,5 +186,9 @@ export function rowToParty(p: ReturnType<typeof partyToRow>): PartyRecord {
     latitude: p.latitude,
     longitude: p.longitude,
     sourceNote: p.source_note,
+    gstin: p.gstin ?? '',
+    debtorSalesPerson: p.debtor_sales_person ?? '',
+    buyerAddress: p.buyer_address ?? '',
+    inDebtors: p.in_debtors ?? false,
   };
 }

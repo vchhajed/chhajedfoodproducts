@@ -147,3 +147,24 @@ test('inquiries validate fields and preserve product context', () => {
   ])
     assert.throws(() => inquiries.validateInquiry(invalid));
 });
+
+test('debtors columns import, normalise GSTIN, and default to empty', () => {
+  const csv =
+    'Party ID,Name,Sales Group,GSTIN,Debtors Sales Person,Buyer Address,In Debtors\n' +
+    'A,Buyer A,LOCAL, 27aagpt6641j1z8 ,Dhiraj Jain Debtors,"Ground Floor, Pune 411017",Yes\n' +
+    'B,Buyer B,LOCAL,,,,No\nC,Buyer C,LOCAL,,,,';
+  const [a, b, c] = parties.partiesFromCsv(csv);
+  assert.equal(a.gstin, '27AAGPT6641J1Z8');
+  assert.equal(a.debtorSalesPerson, 'Dhiraj Jain Debtors');
+  assert.equal(a.buyerAddress, 'Ground Floor, Pune 411017');
+  assert.equal(a.inDebtors, true);
+  assert.equal(b.inDebtors, false);
+  assert.equal(c.gstin, '');
+  assert.equal(parties.partyToRow(a).gstin, '27AAGPT6641J1Z8');
+  assert.equal(parties.partyToRow(a).in_debtors, true);
+  assert.equal(parties.rowToParty({ ...parties.partyToRow(b), gstin: undefined }).gstin, '');
+  assert.throws(
+    () => parties.partiesFromCsv('id,name,salesgroup,gstin\nA,One,LOCAL,NOT-A-GSTIN'),
+    /GSTIN/
+  );
+});
