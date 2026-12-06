@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ADMIN_COOKIE } from '@/lib/adminAuth';
+import { ADMIN_COOKIE } from '@/lib/adminSession';
 
 export const dynamic = 'force-dynamic';
 

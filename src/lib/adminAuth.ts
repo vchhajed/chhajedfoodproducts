@@ -1,23 +1,35 @@
-import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
+import {
+  ADMIN_COOKIE,
+  SECTIONS,
+  canAccess,
+  createSessionToken,
+  isSessionConfigured,
+  sessionCookieOptions,
+  verifySessionToken,
+  type Area,
+  type SessionClaims,
+} from '@/lib/adminSession';
+import { claimsFor, findById } from '@/lib/adminUsers';
 
 /**
- * Simple single-account admin auth: one username + password held in env vars.
- * A successful login gets a signed, http-only session cookie (HS256 via jose,
- * so it also verifies inside Edge middleware).
+ * Node-side admin auth. Two kinds of sign-in share one signed session cookie:
+ *  - the owner, whose username/password come from env vars (always works, and is
+ *    the only way in before the users table exists);
+ *  - invited people stored in cfp_admin_users, who sign in with email + password.
+ * For invited people the database is rechecked on every server request, so
+ * disabling someone or changing their access takes effect immediately.
  */
 
-export const ADMIN_COOKIE = 'cfp_admin';
-const SESSION_DAYS = 7;
+export { ADMIN_COOKIE, createSessionToken, sessionCookieOptions, verifySessionToken };
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || '';
 
-export const isAdminAuthConfigured = Boolean(ADMIN_USERNAME && ADMIN_PASSWORD && SESSION_SECRET);
-
-function secretKey(): Uint8Array {
-  return new TextEncoder().encode(SESSION_SECRET);
-}
+export const isOwnerLoginConfigured = Boolean(
+  ADMIN_USERNAME && ADMIN_PASSWORD && isSessionConfigured
+);
+/** Kept for existing callers: true when the session secret is set. */
+export const isAdminAuthConfigured = isSessionConfigured;
 
 /** Constant-time-ish string compare (avoids early-exit timing leaks). */
 function safeEqual(a: string, b: string): boolean {
@@ -28,39 +40,21 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function checkCredentials(username: string, password: string): boolean {
-  if (!isAdminAuthConfigured) return false;
+  if (!isOwnerLoginConfigured) return false;
   return safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD);
 }
 
-export async function createSessionToken(): Promise<string> {
-  return new SignJWT({ role: 'admin', sub: ADMIN_USERNAME })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DAYS}d`)
-    .sign(secretKey());
-}
+export const isOwnerUsername = (username: string) =>
+  isOwnerLoginConfigured && safeEqual(username.trim(), ADMIN_USERNAME);
 
-export async function verifySessionToken(token: string | undefined | null): Promise<JWTPayload | null> {
-  if (!token || !SESSION_SECRET) return null;
-  try {
-    const { payload } = await jwtVerify(token, secretKey());
-    return payload.role === 'admin' ? payload : null;
-  } catch {
-    return null;
-  }
-}
-
-export const sessionCookieOptions = {
-  httpOnly: true,
-  sameSite: 'lax' as const,
-  secure: process.env.NODE_ENV === 'production',
-  path: '/',
-  maxAge: SESSION_DAYS * 24 * 60 * 60,
-};
-
-// ---------------------------------------------------------------------------
-// Route guard
-// ---------------------------------------------------------------------------
+export const ownerClaims = (): SessionClaims => ({
+  uid: 'owner',
+  email: ADMIN_USERNAME,
+  name: 'Owner',
+  admin: true,
+  sections: [...SECTIONS],
+  sv: 0,
+});
 
 export class AdminAuthError extends Error {
   status: number;
@@ -79,24 +73,43 @@ function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-/** Throws AdminAuthError when the request has no valid admin session. */
-export async function requireAdmin(req: Request): Promise<void> {
-  if (!isAdminAuthConfigured) {
+/** Turns verified token claims into the person's *current* rights. */
+export async function resolveClaims(claims: SessionClaims | null): Promise<SessionClaims | null> {
+  if (!claims) return null;
+  if (claims.uid === 'owner') return isOwnerLoginConfigured ? ownerClaims() : null;
+  try {
+    const user = await findById(claims.uid);
+    if (!user || user.status !== 'active' || user.session_version !== claims.sv) return null;
+    return claimsFor(user);
+  } catch {
+    return null; // database unavailable: fail closed
+  }
+}
+
+/** The signed-in person for a server component (reads the cookie jar). */
+export async function currentAdmin(cookieValue: string | undefined): Promise<SessionClaims | null> {
+  return resolveClaims(await verifySessionToken(cookieValue));
+}
+
+/** Throws AdminAuthError unless the request is signed in and allowed in `area`. */
+export async function requireAdmin(req: Request, area?: Area): Promise<SessionClaims> {
+  if (!isSessionConfigured) {
     throw new AdminAuthError(
       500,
-      'Admin auth is not configured. Set ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_SESSION_SECRET.'
+      'Admin auth is not configured. Set ADMIN_SESSION_SECRET (and ADMIN_USERNAME / ADMIN_PASSWORD for the owner login).'
     );
   }
-  const payload = await verifySessionToken(readCookie(req, ADMIN_COOKIE));
-  if (!payload) throw new AdminAuthError(401, 'Not signed in.');
+  const claims = await resolveClaims(await verifySessionToken(readCookie(req, ADMIN_COOKIE)));
+  if (!claims) throw new AdminAuthError(401, 'Not signed in.');
+  if (area && !canAccess(claims, area))
+    throw new AdminAuthError(403, 'You do not have access to this section.');
+  return claims;
 }
 
 /** Returns an error Response, or null when authorised. */
-export async function guardAdminRoute(
-  req: Request
-): Promise<Response | null> {
+export async function guardAdminRoute(req: Request, area?: Area): Promise<Response | null> {
   try {
-    await requireAdmin(req);
+    await requireAdmin(req, area);
     return null;
   } catch (err) {
     const status = err instanceof AdminAuthError ? err.status : 500;

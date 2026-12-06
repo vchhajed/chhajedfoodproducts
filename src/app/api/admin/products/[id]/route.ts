@@ -20,7 +20,7 @@ function parseId(raw: string): number | null {
 
 // PATCH /api/admin/products/:id — update any subset of fields
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'products');
   if (denied) return denied;
 
   const id = parseId(params.id);
@@ -72,7 +72,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
 // DELETE /api/admin/products/:id
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'products');
   if (denied) return denied;
 
   const id = parseId(params.id);

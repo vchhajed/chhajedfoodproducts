@@ -7,8 +7,10 @@ on the live site immediately (the catalog page is rendered on demand).
 - **Data + images:** Supabase project `500Kcal` (`tjrnymqmayqpdggtvhjr`)
   - table `cfp_products` (public read-only via RLS; writes only through the admin API)
   - storage bucket `cfp-product-images` (public read)
-- **Login:** one shared username + password (env vars). A successful login sets a
-  signed, http-only session cookie; Edge middleware guards every `/admin` route.
+- **Login:** the owner signs in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` (env vars) and
+  can invite other people from **Users & access**. Everyone gets a signed, http-only
+  session cookie; Edge middleware guards every `/admin` route and the server rechecks
+  the user's access on each request.
 
 If Supabase or the admin credentials are missing the site still works — the
 catalog falls back to the bundled `src/data/products.ts` list and the admin API
@@ -81,3 +83,29 @@ in Supabase, then extend `ProductRow` / `ProductInput` / the mappers in
 
 Change the env vars in Vercel and redeploy. Changing `ADMIN_SESSION_SECRET`
 immediately invalidates all existing sessions.
+
+---
+
+## Users & access (multi-user sign-in)
+
+The owner (env-var login) always works and is not stored in the database. To let other
+people in:
+
+1. **Apply `supabase/migrations/0005_admin_users.sql`** to the Supabase project once. It
+   creates the private `cfp_admin_users` table (RLS on, no public access). Until it is
+   applied, the Users page shows a "not set up" message and only the owner can sign in.
+2. Sign in as the owner → **Users & access → Invite user**. Enter their email and either
+   make them an **Administrator** (everything, including managing users) or tick the
+   sections they may open: Products, Parties & coverage, Enquiries, Product visibility.
+3. Copy the **one-time invitation link** and send it to them (WhatsApp or email). It
+   expires in 7 days. They open it, choose their own password (10+ characters) and are
+   signed in. No email service is needed.
+4. They sign in later at `/admin/login` with their email and password. They only see the
+   sidebar items they have access to, and the server refuses other sections.
+
+Managing people: **Edit access**, **Reset password** (issues a new link and signs them out
+everywhere), **Disable / Enable**, **Delete**. Changes apply on the person's next request.
+Five wrong passwords lock an account for 15 minutes. Passwords are stored as salted scrypt
+hashes. People can change their own password under **My account**.
+
+`ADMIN_SESSION_SECRET` is required for any sign-in. Changing it signs everyone out.

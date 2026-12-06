@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getProducts } from '@/lib/supabase';
 import { productPath, siteOrigin } from '@/lib/productSeo';
+import PageHeader from '../components/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,25 +9,19 @@ export default async function GrowthPage() {
   const products = await getProducts();
   const origin = siteOrigin();
   return (
-    <main className="max-w-6xl mx-auto px-4 py-8 font-body">
-      <nav className="flex gap-5 mb-6 text-sm" aria-label="Admin sections">
-        <Link href="/admin" className="underline">
-          Products
-        </Link>
-        <Link href="/admin/parties" className="underline">
-          Parties & coverage
-        </Link>
-      </nav>
-      <h1 className="font-headline text-3xl mb-4">Product visibility & integrations</h1>
-      <p className="mb-4">
-        <Link href="/admin/inquiries" className="underline">
-          Review saved product enquiries
-        </Link>
-      </p>
+    <>
+      <PageHeader
+        title="Product visibility"
+        description="Search setup, integrations, and the product facts still to complete for each public page."
+      />
       <p className="mb-6">
         Each catalogue item has a public detail page. Edit product facts, search titles,
         descriptions and questions through Products → Edit. Featured status controls homepage
-        placement.
+        placement. Saved enquiries are under{' '}
+        <Link href="/admin/inquiries" className="underline">
+          Enquiries
+        </Link>
+        .
       </p>
       <section className="mb-8 space-y-3">
         <h2 className="font-headline text-xl">Search setup</h2>
@@ -119,6 +114,6 @@ export default async function GrowthPage() {
           </tbody>
         </table>
       </div>
-    </main>
+    </>
   );
 }
