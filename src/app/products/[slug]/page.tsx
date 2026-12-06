@@ -54,6 +54,13 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const related = (await getProducts())
     .filter((x) => x.id !== p.id && x.category === p.category)
     .slice(0, 4);
+  const num = (w: string) => {
+    const n = parseFloat(w.replace(/[^\d.]/g, ''));
+    return /kg/i.test(w) ? n * 1000 : n;
+  };
+  const sizes = (await getProducts())
+    .filter((x) => x.name.toLowerCase() === p.name.toLowerCase() && x.brand === p.brand)
+    .sort((a, b) => num(a.weight) - num(b.weight));
   const facts = [
     ['Brand', p.brand],
     ['Category', p.category],
@@ -98,6 +105,28 @@ export default async function ProductPage({ params }: { params: { slug: string }
                 : 'Contact for pricing'}
             </p>
             <p className="mb-5">{p.inStock ? 'In stock' : 'Out of stock'}</p>
+            {sizes.length > 1 && (
+              <div className="mb-6" role="group" aria-label="Choose pack size">
+                <p className="text-sm text-muted-foreground mb-2">Choose pack size</p>
+                <div className="flex flex-wrap gap-2">
+                  {sizes.map((v) => (
+                    <Link
+                      key={v.id}
+                      href={productPath(v)}
+                      aria-current={v.id === p.id ? 'page' : undefined}
+                      className={`rounded-lg border px-4 py-2 text-sm ${
+                        v.id === p.id
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border hover:border-primary'
+                      }`}
+                    >
+                      {v.weight}
+                      {v.sellingPrice > 0 && ` · ₹${v.sellingPrice}`}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             <Link
               href={`/contact?product=${encodeURIComponent(p.name + ' ' + p.weight)}`}
               className="inline-block rounded-lg bg-primary text-primary-foreground px-5 py-3"
