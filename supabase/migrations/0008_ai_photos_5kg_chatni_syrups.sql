@@ -1,0 +1,20 @@
+-- Studio-style product photos (AI-generated from the original pack photos; label small print intentionally unreadable).
+update public.cfp_products set image = '/products/photos/divya-kamal-vanilla-dip-5kg.jpg' where id = 2;
+update public.cfp_products set image = '/products/photos/divya-kamal-strawberry-dip-5kg.jpg' where id = 4;
+update public.cfp_products set image = '/products/photos/divya-kamal-special-sweetheart-dip-5kg.jpg' where id = 8;
+update public.cfp_products set image = '/products/photos/divya-kamal-mulberry-dip-5kg.jpg' where id = 10;
+update public.cfp_products set image = '/products/photos/divya-kamal-orange-dip-5kg.jpg' where id = 12;
+update public.cfp_products set image = '/products/photos/divya-kamal-mango-dip-5kg.jpg' where id = 15;
+update public.cfp_products set image = '/products/photos/divya-kamal-coconut-dip-5kg.jpg' where id = 18;
+update public.cfp_products set image = '/products/photos/divya-kamal-butterscotch-dip-5kg.jpg' where id = 20;
+update public.cfp_products set image = '/products/photos/divya-kamal-blueberry-dip-5kg.jpg' where id = 22;
+update public.cfp_products set image = '/products/photos/divya-kamal-black-currant-dip-5kg.jpg' where id = 24;
+update public.cfp_products set image = '/products/photos/divya-kamal-belgian-dark-choco-dip-5kg.jpg' where id = 26;
+update public.cfp_products set image = '/products/photos/tajmahak-strawberry-syrup.jpg' where id = 27;
+update public.cfp_products set image = '/products/photos/tajmahak-rose-syrup.jpg' where id = 28;
+update public.cfp_products set image = '/products/photos/tajmahak-pineapple-syrup.jpg' where id = 29;
+update public.cfp_products set image = '/products/photos/tajmahak-mango-syrup.jpg' where id = 30;
+update public.cfp_products set image = '/products/photos/divya-samrat-pineapple-budlee-chatni.jpg' where id = 38;
+update public.cfp_products set image = '/products/photos/divya-samrat-khus-budlee-chatni.jpg' where id = 43;
+update public.cfp_products set image = '/products/photos/divya-samrat-sapna-kesariya-syrup-chatni.jpg' where id = 44;
+update public.cfp_products set image = '/products/photos/divya-samrat-kesar-budlee-chatni.jpg' where id = 46;
