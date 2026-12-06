@@ -404,7 +404,7 @@ const baseProducts: Product[] = [
   },
   {
     id: 23,
-    name: "Blackcurrent Dip",
+    name: "Black Currant Dip",
     brand: "Divya Kamal",
     category: "Dips & Spreads",
     image: "/products/dips/Blackcurrent Dip 750 gm.jpeg",
@@ -421,7 +421,7 @@ const baseProducts: Product[] = [
   },
   {
     id: 24,
-    name: "Blackcurrent Dip",
+    name: "Black Currant Dip",
     brand: "Divya Kamal",
     category: "Dips & Spreads",
     image: "/products/dips/Blackcurrent Dip 5 Kg.jpeg",
@@ -833,7 +833,7 @@ const baseProducts: Product[] = [
   },
   {
     id: 48,
-    name: "Black Current Chatni",
+    name: "Black Currant Chatni",
     brand: "Divya Samrat",
     category: "Chatni",
     image: "/products/chatni/Black Current Chatni.jpeg",
