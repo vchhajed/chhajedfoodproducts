@@ -22,7 +22,7 @@
 
 Export **Register aliases** from the Google workbook as CSV and import it in `/admin/parties`. Keep the existing `Party ID` values. The importer recognizes the supplied column labels, including `Original register label`, `Register entries`, `Effective owner`, `Ownership status` and `SALES PERSON (Debtors)`.
 
-Optional additional columns: `State`, `Area`, `Latitude`, `Longitude`, `Source note`. Coordinates must be paired and refer to the intended area/city or shop. Leave them blank when unknown. Verify locations before importing; a shared sales group does not establish a geographic location. Owner-list-only parties are not automatically combined with register labels.
+Optional additional columns: `State`, `Area`, `Latitude`, `Longitude`, `Source note`, and the debtors-list columns `GSTIN`, `Debtors Sales Person`, `Buyer Address` and `In Debtors` (Yes/No). A GSTIN must be 15 letters/digits or blank. These need `supabase/migrations/0006_party_debtor_columns.sql` applied first. Re-importing a CSV that omits these columns clears them, so keep them in the file. Coordinates must be paired and refer to the intended area/city or shop. Leave them blank when unknown. Verify locations before importing; a shared sales group does not establish a geographic location. Owner-list-only parties are not automatically combined with register labels.
 
 CSV is limited to 1 MB / 2500 rows. IDs must be unique in a batch; malformed counts, coordinates or incomplete required fields reject the entire batch before a write. A single database upsert makes each batch atomic. Existing records omitted from the import are retained. Correct owners in the source database and re-import the same IDs. LOCAL, Dhiraj Jain and Dhiraj Kagrecha are not merged automatically.
 

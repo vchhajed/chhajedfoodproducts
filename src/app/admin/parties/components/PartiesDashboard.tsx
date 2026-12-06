@@ -16,6 +16,7 @@ export default function PartiesDashboard() {
   const [group, setGroup] = useState('');
   const [state, setState] = useState('');
   const [owner, setOwner] = useState('');
+  const [debtors, setDebtors] = useState('');
   const [query, setQuery] = useState('');
   const [areaQuery, setAreaQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -38,7 +39,7 @@ export default function PartiesDashboard() {
   }, []);
   useEffect(() => {
     setPage(0);
-  }, [query, areaQuery, group, state, owner]);
+  }, [query, areaQuery, group, state, owner, debtors]);
   const groups = Array.from(new Set(parties.map((p) => p.salesGroup))).sort();
   const owners = Array.from(new Set(parties.map((p) => p.owner))).sort();
   const isConflict = (p: PartyRecord) => p.ownerStatus.toUpperCase().startsWith('CONFLICT');
@@ -51,11 +52,15 @@ export default function PartiesDashboard() {
           (!group || p.salesGroup === group) &&
           (!state || (p.state || 'State not established') === state) &&
           (!owner || (owner === CONFLICTS ? isConflict(p) : p.owner === owner)) &&
+          (!debtors ||
+            (debtors === 'in' && p.inDebtors) ||
+            (debtors === 'out' && !p.inDebtors) ||
+            (debtors === 'nogstin' && p.inDebtors && !p.gstin)) &&
           (!query || `${p.name} ${p.id}`.toLowerCase().includes(query.toLowerCase())) &&
           (!areaQuery ||
             `${p.area} ${p.state}`.toLowerCase().includes(areaQuery.trim().toLowerCase()))
       ),
-    [parties, group, state, owner, query, areaQuery]
+    [parties, group, state, owner, debtors, query, areaQuery]
   );
   const stateCounts = Array.from(
     visible.reduce(
@@ -134,7 +139,9 @@ export default function PartiesDashboard() {
           <div>
             <p>
               {preview.length} records ready · {preview.filter((p) => p.latitude !== null).length}{' '}
-              with coordinates · {preview.filter((p) => !p.state).length} without a state.
+              with coordinates · {preview.filter((p) => !p.state).length} without a state ·{' '}
+              {preview.filter((p) => p.inDebtors).length} in debtors list ·{' '}
+              {preview.filter((p) => p.gstin).length} with GSTIN.
             </p>
             <p className="text-sm">
               First record: {preview[0].id} — {preview[0].name} — {preview[0].salesGroup}
@@ -199,6 +206,24 @@ export default function PartiesDashboard() {
           </select>
         </label>
         <label>
+          Debtors list
+          <select
+            className={`${input} block`}
+            value={debtors}
+            onChange={(e) => setDebtors(e.target.value)}
+          >
+            <option value="">All parties</option>
+            <option value="in">
+              In debtors list ({parties.filter((p) => p.inDebtors).length})
+            </option>
+            <option value="nogstin">
+              In debtors list, GSTIN missing (
+              {parties.filter((p) => p.inDebtors && !p.gstin).length})
+            </option>
+            <option value="out">Not in debtors list</option>
+          </select>
+        </label>
+        <label>
           Sales group
           <select
             className={`${input} block`}
@@ -227,7 +252,7 @@ export default function PartiesDashboard() {
         <button className={`${input} self-end`} onClick={load} disabled={loading}>
           Refresh
         </button>
-        {(query || areaQuery || group || state || owner) && (
+        {(query || areaQuery || group || state || owner || debtors) && (
           <button
             className={`${input} self-end`}
             onClick={() => {
@@ -236,6 +261,7 @@ export default function PartiesDashboard() {
               setGroup('');
               setState('');
               setOwner('');
+              setDebtors('');
             }}
           >
             Clear filters
@@ -277,6 +303,9 @@ export default function PartiesDashboard() {
               <th className="p-3">State / area</th>
               <th className="p-3">Entries</th>
               <th className="p-3">Owner evidence</th>
+              <th className="p-3">GSTIN</th>
+              <th className="p-3">Debtors sales person</th>
+              <th className="p-3">Buyer address (debtors list)</th>
             </tr>
           </thead>
           <tbody>
@@ -296,6 +325,22 @@ export default function PartiesDashboard() {
                   {p.owner}
                   <div className="text-muted-foreground">{p.ownerStatus}</div>
                   <div>{p.sourceNote}</div>
+                </td>
+                <td className="p-3 whitespace-nowrap">
+                  {p.gstin ? (
+                    <span className="font-mono text-xs">{p.gstin}</span>
+                  ) : (
+                    <span className="text-muted-foreground">{p.inDebtors ? 'Missing' : '—'}</span>
+                  )}
+                </td>
+                <td className="p-3">
+                  {p.debtorSalesPerson || <span className="text-muted-foreground">—</span>}
+                  {!p.inDebtors && (
+                    <div className="text-xs text-muted-foreground">Not in debtors list</div>
+                  )}
+                </td>
+                <td className="p-3 min-w-[16rem] max-w-xs">
+                  {p.buyerAddress || <span className="text-muted-foreground">—</span>}
                 </td>
               </tr>
             ))}
