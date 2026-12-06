@@ -6,9 +6,7 @@ import dynamic from 'next/dynamic';
 const AdminDashboard = dynamic(() => import('./components/AdminDashboard'), {
   ssr: false,
   loading: () => (
-    <div className="min-h-screen flex items-center justify-center text-sm font-body text-muted-foreground">
-      Loading admin…
-    </div>
+    <div className="py-20 text-center text-sm font-body text-muted-foreground">Loading admin…</div>
   ),
 });
 

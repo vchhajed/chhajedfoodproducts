@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function GET(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'parties');
   if (denied) return denied;
   const db = getSupabaseAdmin();
   if (!db)
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'parties');
   if (denied) return denied;
   let parties;
   try {

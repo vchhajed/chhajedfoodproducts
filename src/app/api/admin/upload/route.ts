@@ -26,7 +26,7 @@ function slugify(value: string): string {
 
 // POST /api/admin/upload — multipart form: `file` (required), `name` (optional label)
 export async function POST(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'products');
   if (denied) return denied;
 
   const supabase = getSupabaseAdmin();

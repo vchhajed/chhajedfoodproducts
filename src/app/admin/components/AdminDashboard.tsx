@@ -1,15 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  createProduct,
-  deleteProduct,
-  fetchAdminProducts,
-  logout,
-  updateProduct,
-} from '@/lib/adminClient';
+import { createProduct, deleteProduct, fetchAdminProducts, updateProduct } from '@/lib/adminClient';
 import type { AdminProduct, ProductInput } from '@/lib/supabase';
 import ProductFormModal from './ProductFormModal';
 import { productPath } from '@/lib/productSeo';
@@ -22,8 +15,6 @@ const inr = (n: number) =>
   }).format(n);
 
 export default function AdminDashboard() {
-  const router = useRouter();
-
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -49,12 +40,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     load();
   }, [load]);
-
-  async function handleSignOut() {
-    await logout();
-    router.replace('/admin/login');
-    router.refresh();
-  }
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -121,30 +106,7 @@ export default function AdminDashboard() {
 
   // ---- render ----------------------------------------------------------
   return (
-    <Shell
-      right={
-        <button
-          onClick={handleSignOut}
-          className="px-3 py-1.5 rounded-lg border border-border text-xs font-cta text-foreground hover:bg-muted"
-        >
-          Sign out
-        </button>
-      }
-    >
-      <nav className="flex flex-wrap gap-5 mb-6 text-sm font-body" aria-label="Admin sections">
-        <Link href="/admin" className="underline">
-          Products
-        </Link>
-        <Link href="/admin/parties" className="underline">
-          Parties & coverage
-        </Link>
-        <Link href="/admin/inquiries" className="underline">
-          Enquiries
-        </Link>
-        <Link href="/admin/growth" className="underline">
-          Product visibility & integrations
-        </Link>
-      </nav>
+    <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-5">
         <div>
           <h1 className="font-headline text-2xl font-bold text-foreground">Products</h1>
@@ -263,23 +225,7 @@ export default function AdminDashboard() {
           {toast}
         </div>
       )}
-    </Shell>
-  );
-}
-
-function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/admin" className="font-headline font-bold text-foreground">
-            Chhajed Admin
-          </Link>
-          {right}
-        </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 py-8">{children}</main>
-    </div>
+    </>
   );
 }
 

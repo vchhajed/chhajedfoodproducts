@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'inquiries');
   if (denied) return denied;
   const db = getSupabaseAdmin();
   const headers = { 'Cache-Control': 'private, no-store' };

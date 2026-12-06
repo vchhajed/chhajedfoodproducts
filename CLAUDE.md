@@ -95,8 +95,11 @@ source and an offline fallback used when Supabase is not configured. See
 
 - Storefront reads: `getProducts()` in `src/lib/supabase.ts` (Supabase, falls back to the static list).
 - `src/app/product-catalog/page.tsx` is `dynamic = 'force-dynamic'` so edits appear immediately.
-- Admin auth: one shared `ADMIN_USERNAME` / `ADMIN_PASSWORD`; login sets a signed
-  http-only cookie (`src/lib/adminAuth.ts`), and `src/middleware.ts` guards `/admin/*`.
+- Admin auth: the owner signs in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`; invited users
+  (table `cfp_admin_users`, migration 0005) sign in with email + password and have
+  per-section access. Signed http-only cookie (`src/lib/adminSession.ts`, edge-safe);
+  server checks in `src/lib/adminAuth.ts`; `src/middleware.ts` guards `/admin/*`; the
+  sidebar shell is `src/app/admin/components/AdminShell.tsx`.
 - Admin writes go through `src/app/api/admin/**`, which check the session cookie
   before using the Supabase service role.
 

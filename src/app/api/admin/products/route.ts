@@ -16,7 +16,7 @@ const REQUIRED_FIELDS: (keyof ProductInput)[] = ['name', 'category', 'brand'];
 
 // GET /api/admin/products — full list including out-of-stock items
 export async function GET(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'products');
   if (denied) return denied;
 
   const supabase = getSupabaseAdmin();
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
 
 // POST /api/admin/products — create a product
 export async function POST(req: Request) {
-  const denied = await guardAdminRoute(req);
+  const denied = await guardAdminRoute(req, 'products');
   if (denied) return denied;
 
   const supabase = getSupabaseAdmin();

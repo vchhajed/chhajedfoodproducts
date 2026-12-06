@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { partiesFromCsv, type PartyRecord } from '@/lib/parties';
 import CoverageMap from './CoverageMap';
+
+const CONFLICTS = '__conflicts__';
 
 export default function PartiesDashboard() {
   const [parties, setParties] = useState<PartyRecord[]>([]);
@@ -14,7 +15,9 @@ export default function PartiesDashboard() {
   const [saving, setSaving] = useState(false);
   const [group, setGroup] = useState('');
   const [state, setState] = useState('');
+  const [owner, setOwner] = useState('');
   const [query, setQuery] = useState('');
+  const [areaQuery, setAreaQuery] = useState('');
   const [page, setPage] = useState(0);
   async function load() {
     setLoading(true);
@@ -35,8 +38,11 @@ export default function PartiesDashboard() {
   }, []);
   useEffect(() => {
     setPage(0);
-  }, [query, group, state]);
+  }, [query, areaQuery, group, state, owner]);
   const groups = Array.from(new Set(parties.map((p) => p.salesGroup))).sort();
+  const owners = Array.from(new Set(parties.map((p) => p.owner))).sort();
+  const isConflict = (p: PartyRecord) => p.ownerStatus.toUpperCase().startsWith('CONFLICT');
+  const conflictCount = parties.filter(isConflict).length;
   const states = Array.from(new Set(parties.map((p) => p.state || 'State not established'))).sort();
   const visible = useMemo(
     () =>
@@ -44,9 +50,12 @@ export default function PartiesDashboard() {
         (p) =>
           (!group || p.salesGroup === group) &&
           (!state || (p.state || 'State not established') === state) &&
-          (!query || `${p.name} ${p.id} ${p.area}`.toLowerCase().includes(query.toLowerCase()))
+          (!owner || (owner === CONFLICTS ? isConflict(p) : p.owner === owner)) &&
+          (!query || `${p.name} ${p.id}`.toLowerCase().includes(query.toLowerCase())) &&
+          (!areaQuery ||
+            `${p.area} ${p.state}`.toLowerCase().includes(areaQuery.trim().toLowerCase()))
       ),
-    [parties, group, state, query]
+    [parties, group, state, owner, query, areaQuery]
   );
   const stateCounts = Array.from(
     visible.reduce(
@@ -85,17 +94,6 @@ export default function PartiesDashboard() {
   }
   return (
     <>
-      <nav className="flex gap-5 mb-6 text-sm" aria-label="Admin sections">
-        <Link href="/admin" className="underline">
-          Products
-        </Link>
-        <Link href="/admin/parties" className="underline">
-          Parties & coverage
-        </Link>
-        <Link href="/admin/growth" className="underline">
-          Product visibility & integrations
-        </Link>
-      </nav>
       <h1 className="font-headline text-3xl mb-3">Parties & coverage</h1>
       <p className="text-muted-foreground mb-6">
         Private buyer database. Keep LOCAL, Dhiraj Jain and Dhiraj Kagrecha distinct until
@@ -174,6 +172,33 @@ export default function PartiesDashboard() {
           />
         </label>
         <label>
+          Area search
+          <input
+            className={`${input} block`}
+            placeholder="Town, locality or state"
+            value={areaQuery}
+            onChange={(e) => setAreaQuery(e.target.value)}
+          />
+        </label>
+        <label>
+          Party owner
+          <select
+            className={`${input} block`}
+            value={owner}
+            onChange={(e) => setOwner(e.target.value)}
+          >
+            <option value="">All owners</option>
+            {owners.map((o) => (
+              <option key={o} value={o}>
+                {o === 'Unassigned' ? 'Unassigned (no owner evidence)' : o}
+              </option>
+            ))}
+            {conflictCount > 0 && (
+              <option value={CONFLICTS}>Owner conflicts ({conflictCount})</option>
+            )}
+          </select>
+        </label>
+        <label>
           Sales group
           <select
             className={`${input} block`}
@@ -202,6 +227,20 @@ export default function PartiesDashboard() {
         <button className={`${input} self-end`} onClick={load} disabled={loading}>
           Refresh
         </button>
+        {(query || areaQuery || group || state || owner) && (
+          <button
+            className={`${input} self-end`}
+            onClick={() => {
+              setQuery('');
+              setAreaQuery('');
+              setGroup('');
+              setState('');
+              setOwner('');
+            }}
+          >
+            Clear filters
+          </button>
+        )}
       </div>
       <p className="mb-5" aria-live="polite">
         {loading
