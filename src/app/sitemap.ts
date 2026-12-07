@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getProducts } from '@/lib/supabase';
-import { absoluteUrl, productPath, siteOrigin } from '@/lib/productSeo';
+import { absoluteUrl, familyOf, familyPath, productPath, siteOrigin } from '@/lib/productSeo';
 
 export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -13,7 +13,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/quality-commitment',
     '/recipe-hub',
   ];
-  return [...pages, ...(await getProducts()).map(productPath)].map((path) => ({
+  const products = await getProducts();
+  const families = products
+    .filter((p) => familyOf(products, p).length > 1)
+    .map(familyPath);
+  const paths = [...pages, ...families, ...products.map(productPath)];
+  return Array.from(new Set(paths)).map((path) => ({
     url: absoluteUrl(path)!,
   }));
 }
