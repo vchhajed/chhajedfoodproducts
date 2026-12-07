@@ -6,7 +6,7 @@ import Icon from '@/components/ui/AppIcon';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/products';
 import Link from 'next/link';
-import { productPath } from '@/lib/productSeo';
+import { familyPath, productPath } from '@/lib/productSeo';
 import Lightbox from '@/components/gallery/Lightbox';
 
 interface ProductCardProps {
@@ -134,10 +134,10 @@ export default function ProductCard({ product, variants = [], onSampleRequest, o
 
         {/* Product Name */}
         <h3 className="font-headline font-bold text-sm sm:text-lg text-foreground mb-1.5 sm:mb-2 line-clamp-2">
-          <Link href={productPath(selectedVariant)} className="hover:underline">{selectedVariant.name}</Link>
+          <Link href={allVariants.length > 1 ? familyPath(selectedVariant) : productPath(selectedVariant)} className="hover:underline">{selectedVariant.name}</Link>
         </h3>
 
-        <Link href={productPath(selectedVariant)} className="text-sm text-primary underline mb-2">Product details</Link>
+        <Link href={productPath(selectedVariant)} className="text-sm text-primary underline mb-2">{allVariants.length > 1 ? `${selectedVariant.weight} details` : 'Product details'}</Link>
 
         {/* Price */}
         <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-3">

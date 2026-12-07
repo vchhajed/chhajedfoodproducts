@@ -20,16 +20,60 @@ export function absoluteUrl(path: string): string | undefined {
   return ['http:', 'https:'].includes(url.protocol) ? url.href : undefined;
 }
 
-export function productPath(product: Pick<Product, 'id' | 'name' | 'brand' | 'weight'>): string {
-  const slug = `${product.brand}-${product.name}-${product.weight}`
+function slugify(value: string): string {
+  return value
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return `/products/${product.id}-${slug || 'product'}`;
 }
 
+/** One slug per product family (same brand + name), e.g. "divya-kamal-mango-dip". */
+export function familySlug(product: Pick<Product, 'name' | 'brand'>): string {
+  const brand = slugify(product.brand);
+  const name = slugify(product.name);
+  // Avoid "yuhvi-s-yuhvi-s-\u2026" when the name already starts with the brand.
+  const slug = brand && (name === brand || name.startsWith(`${brand}-`)) ? name : `${brand}-${name}`;
+  return slugify(slug) || 'product';
+}
+
+/** Pack-size segment, e.g. "750g" or "5kg". */
+export function sizeSlug(product: Pick<Product, 'weight'>): string {
+  return slugify(product.weight) || 'pack';
+}
+
+/** Family page that lists every pack size: /products/divya-kamal-mango-dip */
+export function familyPath(product: Pick<Product, 'name' | 'brand'>): string {
+  return `/products/${familySlug(product)}`;
+}
+
+/** Page for one pack size: /products/divya-kamal-mango-dip/750g */
+export function productPath(product: Pick<Product, 'name' | 'brand' | 'weight'>): string {
+  return `${familyPath(product)}/${sizeSlug(product)}`;
+}
+
+/** Every product in the same family, smallest pack first. */
+export function familyOf<T extends Pick<Product, 'name' | 'brand' | 'weight'>>(
+  products: T[],
+  product: Pick<Product, 'name' | 'brand'>
+): T[] {
+  const slug = familySlug(product);
+  return products.filter((p) => familySlug(p) === slug).sort((a, b) => grams(a.weight) - grams(b.weight));
+}
+
+/** Where a link to a family should go: the family page, or the only size if there is just one. */
+export function familyLink(products: Product[], product: Product): string {
+  return familyOf(products, product).length > 1 ? familyPath(product) : productPath(product);
+}
+
+export function grams(weight: string): number {
+  const n = parseFloat(weight.replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(n)) return Number.MAX_SAFE_INTEGER;
+  return /kg/i.test(weight) ? n * 1000 : n;
+}
+
+/** Old links looked like /products/15-divya-kamal-mango-dip-5kg; the leading number is the id. */
 export function productIdFromSlug(slug: string): number | null {
   const match = /^([1-9]\d*)(?:-|$)/.exec(slug);
   const id = match ? Number(match[1]) : NaN;

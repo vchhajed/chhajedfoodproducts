@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import AppImage from '@/components/ui/AppImage';
-import { productPath } from '@/lib/productSeo';
+import { familyPath, productPath } from '@/lib/productSeo';
 import type { Product } from '@/data/products';
 
 interface Props {
@@ -124,7 +124,7 @@ export default function ProductShowcaseHero({ products }: Props) {
           {shown.map((t) => (
             <Link
               key={t.key}
-              href={productPath(t.product)}
+              href={t.sizes.length > 1 ? familyPath(t.product) : productPath(t.product)}
               className="group snap-start shrink-0 w-40 sm:w-48 rounded-xl bg-card border border-border shadow-sm hover:shadow-warm hover:-translate-y-1 transition-all overflow-hidden"
             >
               <div className="aspect-square bg-white flex items-center justify-center p-2">
