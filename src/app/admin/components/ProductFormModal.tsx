@@ -6,7 +6,7 @@ import type { AdminProduct, ProductInput } from '@/lib/supabase';
 import type { ProductContent } from '@/lib/productContent';
 
 const CATEGORY_SUGGESTIONS = ['Dips & Spreads', 'Syrups', 'Chatni', 'Sweet Chatni', 'Fragrances'];
-const BRAND_SUGGESTIONS = ['Divya Kamal', 'Divya Samrat', 'Tajmahak', "Yuhvi's"];
+const BRAND_SUGGESTIONS = ['Divya Kamal', 'Divya Samrat', 'Tajmahak', "Yuhvi's", 'Nutgold'];
 const DIETARY_SUGGESTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Protein-Rich'];
 
 type Props = {

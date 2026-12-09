@@ -7,12 +7,18 @@ import {
   SKU_BY_CODE,
   boxSplit,
   packingRows,
+  searchFamilies,
+  slipRows,
+  lineKey,
+  packProgress,
+  QTY_UNITS,
   type OrderInput,
   type OrderLine,
 } from '@/lib/orders';
 
 type Stored = OrderInput & { id: string };
-type Tab = 'enter' | 'pack' | 'tally' | 'boxes';
+type Filter = 'all' | 'topack' | 'ready' | 'dispatched';
+type Tab = 'enter' | 'slip' | 'pack' | 'tally' | 'boxes';
 type Setup = {
   boxSizes: Record<string, number>;
   hasPassword: boolean;
@@ -81,6 +87,7 @@ export default function OrdersApp() {
 
   const tabs: [Tab, string][] = [
     ['enter', 'Enter orders'],
+    ['slip', 'Print orders'],
     ['pack', 'Packing sheet'],
     ['tally', 'Tally file'],
     ['boxes', 'Box sizes'],
@@ -127,6 +134,9 @@ export default function OrdersApp() {
           {tab === 'enter' && (
             <EnterTab date={date} orders={orders} boxSizes={setup?.boxSizes ?? {}} reload={load} />
           )}
+          {tab === 'slip' && (
+            <SlipTab date={date} orders={orders} boxSizes={setup?.boxSizes ?? {}} />
+          )}
           {tab === 'pack' && (
             <PackTab date={date} orders={orders} boxSizes={setup?.boxSizes ?? {}} />
           )}
@@ -154,7 +164,37 @@ function EnterTab({
   const [editing, setEditing] = useState<Stored | null>(null);
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
 
+  const withState = orders.map((o) => ({ o, p: packProgress(o) }));
+  const matches = (state: string, f: Filter) =>
+    f === 'all' || state === (f === 'topack' ? 'topack' : f);
+  const count = (f: Filter) => withState.filter(({ p }) => matches(p.state, f)).length;
+  const shown = withState.filter(({ p }) => matches(p.state, filter));
+
+  async function save(o: Stored, patch: Partial<Stored>) {
+    setMsg('');
+    try {
+      await post('/api/admin/orders', { ...o, ...patch });
+      await reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Could not save.');
+    }
+  }
+  const toggle = (o: Stored, key: string) =>
+    save(o, { lines: o.lines.map((l) => (lineKey(l) === key ? { ...l, packed: !l.packed } : l)) });
+  const packAll = (o: Stored) => save(o, { lines: o.lines.map((l) => ({ ...l, packed: true })) });
+  async function removeLine(o: Stored, key: string) {
+    const l = o.lines.find((x) => lineKey(x) === key);
+    const name = l ? SKU_BY_CODE.get(l.sku_code)?.name_en : '';
+    if (o.lines.length === 1) {
+      setMsg('That is the only item. Delete the whole order instead.');
+      return;
+    }
+    if (!window.confirm(`Remove ${name} from ${o.customer}'s order? It will not be sent now.`))
+      return;
+    await save(o, { lines: o.lines.filter((x) => lineKey(x) !== key) });
+  }
   async function remove(o: Stored) {
     if (!window.confirm(`Delete the order for ${o.customer}?`)) return;
     try {
@@ -162,14 +202,6 @@ function EnterTab({
       await reload();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Could not delete.');
-    }
-  }
-  async function reopen(o: Stored) {
-    try {
-      await post('/api/admin/orders', { ...o, status: 'draft' });
-      await reload();
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Could not reopen.');
     }
   }
 
@@ -188,52 +220,136 @@ function EnterTab({
       />
     );
 
+  const chips: [Filter, string][] = [
+    ['all', 'All'],
+    ['topack', 'To pack'],
+    ['ready', 'Ready for delivery'],
+    ['dispatched', 'Dispatched'],
+  ];
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {orders.length
-            ? `${orders.length} order${orders.length === 1 ? '' : 's'} on ${niceDate(date)}`
-            : `No orders yet for ${niceDate(date)}.`}
-        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter orders">
+          {chips.map(([k, label]) => (
+            <button
+              key={k}
+              aria-pressed={filter === k}
+              onClick={() => setFilter(k)}
+              className={`${btn} ${filter === k ? 'bg-secondary text-secondary-foreground' : 'border border-border hover:bg-muted'}`}
+            >
+              {label} ({count(k)})
+            </button>
+          ))}
+        </div>
         <button className={primary} onClick={() => setCreating(true)}>
           Add an order
         </button>
       </div>
+      {!orders.length && (
+        <p className="text-sm text-muted-foreground">No orders yet for {niceDate(date)}.</p>
+      )}
       {msg && (
         <p role="alert" className="mb-3 text-sm text-red-700">
           {msg}
         </p>
       )}
       <div className="space-y-3">
-        {orders.map((o) => (
-          <article key={o.id} className="rounded-xl border border-border bg-card p-4">
+        {shown.map(({ o, p }) => (
+          <article
+            key={o.id}
+            className={`rounded-xl border bg-card p-4 ${p.state === 'ready' ? 'border-green-500' : 'border-border'} ${p.state === 'dispatched' ? 'opacity-70' : ''}`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-headline text-lg font-bold">{o.customer}</h3>
-              <span
-                className={`rounded-full px-3 py-0.5 text-xs font-semibold ${o.status === 'final' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}
-              >
-                {o.status === 'final' ? 'Final' : 'Draft'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {o.status !== 'final' && (
+                  <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-900">
+                    Needs checking
+                  </span>
+                )}
+                <span
+                  className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+                    p.state === 'ready'
+                      ? 'bg-green-100 text-green-800'
+                      : p.state === 'dispatched'
+                        ? 'bg-gray-200 text-gray-700'
+                        : 'bg-blue-100 text-blue-900'
+                  }`}
+                >
+                  {p.state === 'ready'
+                    ? 'Ready for delivery'
+                    : p.state === 'dispatched'
+                      ? 'Dispatched'
+                      : `To pack · ${p.packed}/${p.total} packed`}
+                </span>
+              </div>
             </div>
             {o.note && <p className="mt-1 text-sm text-muted-foreground">{o.note}</p>}
-            <ul className="mt-2 space-y-0.5 text-sm">
-              {o.lines.map((l) => (
-                <li key={l.sku_code} className="flex justify-between gap-4">
-                  <span>{SKU_BY_CODE.get(l.sku_code)?.name_en}</span>
-                  <span className="tabular-nums font-semibold">{fI(l.qty_pieces)}</span>
-                </li>
-              ))}
+            <ul className="mt-2 space-y-1 text-sm">
+              {o.lines.map((l) => {
+                const sku = SKU_BY_CODE.get(l.sku_code);
+                const key = lineKey(l);
+                return (
+                  <li key={key} className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={!!l.packed}
+                      disabled={p.state === 'dispatched'}
+                      onChange={() => void toggle(o, key)}
+                      aria-label={`Packed: ${sku?.name_en}`}
+                      className="mt-1 h-5 w-5 shrink-0"
+                    />
+                    <span className={`flex-1 ${l.packed ? 'text-muted-foreground' : ''}`}>
+                      <span className={l.packed ? 'line-through' : ''}>{sku?.name_en}</span>
+                      {l.note && <span className="block text-xs text-amber-800">{l.note}</span>}
+                    </span>
+                    <span className="tabular-nums font-semibold">
+                      {fI(l.qty_pieces)} {l.qty_unit ?? 'pcs'}
+                    </span>
+                    {p.state !== 'dispatched' && (
+                      <button
+                        className="text-xs text-red-700 underline"
+                        onClick={() => void removeLine(o, key)}
+                        aria-label={`Remove ${sku?.name_en}`}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
-              {o.status === 'final' ? (
-                <button className={ghost} onClick={() => reopen(o)}>
-                  Reopen to edit
+              {p.state === 'dispatched' ? (
+                <button className={ghost} onClick={() => save(o, { stage: 'open' })}>
+                  Undo dispatch
                 </button>
               ) : (
-                <button className={ghost} onClick={() => setEditing(o)}>
-                  Edit
-                </button>
+                <>
+                  {p.state === 'topack' && (
+                    <button className={ghost} onClick={() => packAll(o)}>
+                      Mark all packed
+                    </button>
+                  )}
+                  <button
+                    className={primary}
+                    disabled={p.state !== 'ready'}
+                    title={
+                      p.state === 'ready' ? '' : 'Tick every item, or remove the ones that go later'
+                    }
+                    onClick={() => save(o, { stage: 'dispatched' })}
+                  >
+                    Dispatch
+                  </button>
+                  <button className={ghost} onClick={() => setEditing(o)}>
+                    Edit
+                  </button>
+                  {o.status !== 'final' && (
+                    <button className={ghost} onClick={() => save(o, { status: 'final' })}>
+                      Mark as checked
+                    </button>
+                  )}
+                </>
               )}
               <button className={ghost} onClick={() => remove(o)}>
                 Delete
@@ -266,29 +382,20 @@ function OrderForm({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const found = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    return SKUS.filter(
-      (s) =>
-        s.name_en.toLowerCase().includes(t) ||
-        s.name_hi.includes(t) ||
-        s.tally_name.toLowerCase().includes(t)
-    ).slice(0, 8);
-  }, [q]);
+  const found = useMemo(() => searchFamilies(q), [q]);
 
   const add = (code: string) => {
     setLines((cur) =>
-      cur.some((l) => l.sku_code === code) ? cur : [...cur, { sku_code: code, qty_pieces: 1 }]
+      cur.some((l) => l.sku_code === code)
+        ? cur
+        : [...cur, { sku_code: code, qty_pieces: 1, qty_unit: 'pcs', packed: false, note: '' }]
     );
     setQ('');
   };
-  const setQty = (code: string, v: string) =>
-    setLines((cur) =>
-      cur.map((l) =>
-        l.sku_code === code ? { ...l, qty_pieces: Math.max(0, Math.floor(Number(v) || 0)) } : l
-      )
-    );
+  const patchLine = (key: string, patch: Partial<OrderLine>) =>
+    setLines((cur) => cur.map((l) => (lineKey(l) === key ? { ...l, ...patch } : l)));
+  const setQty = (key: string, v: string) =>
+    patchLine(key, { qty_pieces: Math.max(0, Math.floor(Number(v) || 0)) });
 
   async function save(status: 'draft' | 'final') {
     setBusy(true);
@@ -300,6 +407,7 @@ function OrderForm({
         customer,
         note,
         status,
+        stage: order?.stage ?? 'open',
         lines: lines.filter((l) => l.qty_pieces > 0),
       });
       await onDone();
@@ -344,7 +452,10 @@ function OrderForm({
 
       <div className="mt-5">
         <label className="text-sm">
-          <span className="mb-1 block">Add an item: type the English or Hindi name</span>
+          <span className="mb-1 block">
+            Add an item: type the name, then choose the size. The Special tub (SPECIAL band on the
+            label) is the 1 kg pack.
+          </span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -354,16 +465,25 @@ function OrderForm({
         </label>
         {found.length > 0 && (
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-background">
-            {found.map((s) => (
-              <li key={s.code}>
-                <button
-                  type="button"
-                  onClick={() => add(s.code)}
-                  className="block w-full px-3 py-2 text-left hover:bg-muted"
-                >
-                  <span className="block text-base font-semibold">{s.name_hi}</span>
-                  <span className="block text-xs text-muted-foreground">{s.name_en}</span>
-                </button>
+            {found.map((f) => (
+              <li key={f.key} className="px-3 py-2">
+                <span className="block text-base font-semibold">{f.name_hi}</span>
+                <span className="block text-xs text-muted-foreground">{f.name_en}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {f.options.length > 1 ? 'Choose the size:' : 'Only one size:'}
+                </span>
+                <span className="mt-1 flex flex-wrap gap-2">
+                  {f.options.map((o) => (
+                    <button
+                      key={o.sku.code}
+                      type="button"
+                      onClick={() => add(o.sku.code)}
+                      className={`rounded-full border px-3 py-1 text-sm font-semibold hover:bg-muted ${o.special ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-border'}`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>
@@ -378,41 +498,81 @@ function OrderForm({
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
               <th className="px-2 py-2 text-left">Item</th>
-              <th className="px-2 py-2 text-right">Pieces</th>
-              <th className="px-2 py-2 text-right">In boxes</th>
+              <th className="px-2 py-2 text-right">Qty</th>
+              <th className="px-2 py-2 text-right">Unit</th>
+              <th className="px-2 py-2 text-center">Packed</th>
               <th className="px-2 py-2" />
             </tr>
           </thead>
           <tbody>
             {lines.map((l) => {
               const s = SKU_BY_CODE.get(l.sku_code)!;
+              const key = lineKey(l);
+              const unit = l.qty_unit ?? 'pcs';
               const split = boxSplit(l.qty_pieces, boxSizes[l.sku_code]);
               return (
-                <tr key={l.sku_code} className="border-b border-border">
+                <tr key={key} className="border-b border-border align-top">
                   <td className="px-2 py-2">
                     <span className="block font-semibold">{s.name_hi}</span>
                     <span className="block text-xs text-muted-foreground">{s.name_en}</span>
+                    <span className="mt-0.5 inline-block rounded bg-muted px-2 py-0.5 text-xs font-semibold">
+                      {/ Special /.test(s.name_en) ? 'Special · ' : ''}
+                      {s.pack || 'per kg'}
+                    </span>
+                    <input
+                      value={l.note ?? ''}
+                      onChange={(e) => patchLine(key, { note: e.target.value })}
+                      aria-label={`Note for ${s.name_en}`}
+                      placeholder="Note (optional)"
+                      className={`${field} mt-1 block w-full text-xs`}
+                    />
                   </td>
                   <td className="px-2 py-2 text-right">
                     <input
                       type="number"
                       min={1}
                       value={l.qty_pieces || ''}
-                      onChange={(e) => setQty(l.sku_code, e.target.value)}
-                      aria-label={`Pieces of ${s.name_en}`}
+                      onChange={(e) => setQty(key, e.target.value)}
+                      aria-label={`Quantity of ${s.name_en}`}
                       className={`${field} w-24 text-right`}
                     />
+                    {unit === 'pcs' && split.known && (
+                      <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
+                        {split.boxes} box{split.boxes === 1 ? '' : 'es'}
+                        {split.loose ? ` + ${split.loose}` : ''}
+                      </span>
+                    )}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
-                    {split.known
-                      ? `${split.boxes} box${split.boxes === 1 ? '' : 'es'}${split.loose ? ` + ${split.loose}` : ''}`
-                      : 'box size not set'}
+                  <td className="px-2 py-2 text-right">
+                    <select
+                      value={unit}
+                      onChange={(e) =>
+                        patchLine(key, { qty_unit: e.target.value as OrderLine['qty_unit'] })
+                      }
+                      aria-label={`Unit for ${s.name_en}`}
+                      className={field}
+                    >
+                      {QTY_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-2 py-2 text-center">
+                    <input
+                      type="checkbox"
+                      checked={!!l.packed}
+                      onChange={(e) => patchLine(key, { packed: e.target.checked })}
+                      aria-label={`Packed: ${s.name_en}`}
+                      className="h-5 w-5"
+                    />
                   </td>
                   <td className="px-2 py-2 text-right">
                     <button
                       type="button"
                       className="text-red-700 underline"
-                      onClick={() => setLines((c) => c.filter((x) => x.sku_code !== l.sku_code))}
+                      onClick={() => setLines((c) => c.filter((x) => lineKey(x) !== key))}
                     >
                       Remove
                     </button>
@@ -422,7 +582,7 @@ function OrderForm({
             })}
             {!lines.length && (
               <tr>
-                <td colSpan={4} className="px-2 py-6 text-center text-muted-foreground">
+                <td colSpan={5} className="px-2 py-6 text-center text-muted-foreground">
                   No items yet. Search above to add one.
                 </td>
               </tr>
@@ -450,6 +610,112 @@ function OrderForm({
   );
 }
 
+/* ---------------------------------------------------------------- Order slip */
+
+function SlipTab({
+  date,
+  orders,
+  boxSizes,
+}: {
+  date: string;
+  orders: Stored[];
+  boxSizes: Record<string, number>;
+}) {
+  const [only, setOnly] = useState('all');
+  if (!orders.length)
+    return (
+      <p className="text-sm text-muted-foreground">There are no orders on {niceDate(date)}.</p>
+    );
+  const shown = only === 'all' ? orders : orders.filter((o) => o.id === only);
+  const [y, m, d] = date.split('-');
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
+        <label className="text-sm">
+          <span className="mb-1 block text-muted-foreground">Customer</span>
+          <select value={only} onChange={(e) => setOnly(e.target.value)} className={field}>
+            <option value="all">All customers (one page each)</option>
+            {orders.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.customer}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className={primary} onClick={() => window.print()}>
+          Print
+        </button>
+        {orders.some((o) => o.status !== 'final') && (
+          <p className="text-sm text-amber-800">Some orders are still drafts.</p>
+        )}
+      </div>
+      {shown.map((o) => {
+        const { rows, totalQty, totalKg } = slipRows(o.lines, boxSizes);
+        return (
+          <section
+            key={o.id}
+            className="mb-8 max-w-3xl break-after-page bg-white p-6 text-black last:break-after-auto print:mb-0 print:max-w-none print:p-0"
+          >
+            <header className="mb-3 flex items-end justify-between gap-4 border-b-2 border-black pb-2">
+              <h2 className="text-2xl font-bold">M/s. {o.customer}</h2>
+              <p className="whitespace-nowrap text-lg">
+                Date: {d}/{m}/{y.slice(2)}
+              </p>
+            </header>
+            {o.note && <p className="mb-2 text-sm">Note: {o.note}</p>}
+            <table className="w-full border-collapse text-base">
+              <thead>
+                <tr className="border-y-2 border-black text-left">
+                  <th className="px-2 py-1">Sr</th>
+                  <th className="px-2 py-1">Product Name</th>
+                  <th className="px-2 py-1">SKU</th>
+                  <th className="px-2 py-1 text-right">Qty</th>
+                  <th className="px-2 py-1 text-right">Weight / Qty</th>
+                  <th className="px-2 py-1">Unit</th>
+                  <th className="px-2 py-1 text-right">Total Kg</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.sr} className="break-inside-avoid border-b border-gray-400 align-top">
+                    <td className="px-2 py-1">{r.sr}</td>
+                    <td className="px-2 py-1">{r.name}</td>
+                    <td className="px-2 py-1 text-xs">
+                      <span className="block font-semibold">{r.code}</span>
+                      <span className="block font-mono">{r.sku_name}</span>
+                      {r.note && <span className="block text-amber-800">{r.note}</span>}
+                    </td>
+                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
+                      {fI(r.qty)}
+                      {r.qty_unit !== 'pcs' && <span className="font-normal"> {r.qty_unit}</span>}
+                    </td>
+                    <td className="px-2 py-1 text-right tabular-nums">{r.per || '—'}</td>
+                    <td className="px-2 py-1">{r.unit}</td>
+                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
+                      {r.total_kg === null ? '—' : `${fI(r.total_kg)} kg`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-black font-bold">
+                  <td className="px-2 py-1" colSpan={3}>
+                    Total
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums">{fI(totalQty)}</td>
+                  <td className="px-2 py-1" />
+                  <td className="px-2 py-1">Kg</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{fI(totalKg)} kg</td>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Packing sheet */
 
 function PackTab({
@@ -462,7 +728,12 @@ function PackTab({
   boxSizes: Record<string, number>;
 }) {
   const [mode, setMode] = useState<'all' | 'each'>('all');
-  const rowsAll = useMemo(() => packingRows(orders, boxSizes), [orders, boxSizes]);
+  const [withPacked, setWithPacked] = useState(false);
+  const open = useMemo(() => orders.filter((o) => o.stage !== 'dispatched'), [orders]);
+  const rowsAll = useMemo(
+    () => packingRows(open, boxSizes, !withPacked),
+    [open, boxSizes, withPacked]
+  );
   const missing = rowsAll.filter((r) => !r.split.known).length;
 
   if (!orders.length)
@@ -489,6 +760,14 @@ function PackTab({
         <button className={primary} onClick={() => window.print()}>
           Print
         </button>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={withPacked}
+            onChange={(e) => setWithPacked(e.target.checked)}
+          />
+          Include items already packed
+        </label>
         {missing > 0 && (
           <p className="text-sm text-amber-800">
             {missing} item{missing === 1 ? ' has' : 's have'} no box size yet, so they show pieces
@@ -499,16 +778,18 @@ function PackTab({
       {mode === 'all' ? (
         <Sheet title="सभी ऑर्डर" subtitle="All customers" date={date} rows={rowsAll} />
       ) : (
-        orders.map((o) => (
-          <div key={o.id} className="break-after-page last:break-after-auto">
-            <Sheet
-              title={o.customer}
-              subtitle={o.note}
-              date={date}
-              rows={packingRows([o], boxSizes)}
-            />
-          </div>
-        ))
+        open
+          .filter((o) => withPacked || o.lines.some((l) => !l.packed))
+          .map((o) => (
+            <div key={o.id} className="break-after-page last:break-after-auto">
+              <Sheet
+                title={o.customer}
+                subtitle={o.note}
+                date={date}
+                rows={packingRows([o], boxSizes, !withPacked)}
+              />
+            </div>
+          ))
       )}
     </div>
   );
@@ -541,7 +822,7 @@ function Sheet({
         <thead>
           <tr className="border-b-2 border-black text-left text-lg">
             <th className="py-2 pr-3">माल (Item)</th>
-            <th className="px-3 py-2 text-right">नग (Pieces)</th>
+            <th className="px-3 py-2 text-right">ऑर्डर (Ordered)</th>
             <th className="px-3 py-2 text-right">बॉक्स (Boxes)</th>
             <th className="py-2 pl-3 text-right">खुले नग (Loose)</th>
           </tr>
@@ -559,9 +840,9 @@ function Sheet({
                   <span className="block text-3xl font-bold leading-snug">{r.sku.name_hi}</span>
                   <span className="block text-sm text-gray-700">{r.sku.name_en}</span>
                 </td>
-                <td className="px-3 text-right text-4xl font-bold tabular-nums">{fI(r.pieces)}</td>
+                <td className="px-3 text-right text-3xl font-bold tabular-nums">{r.ordered}</td>
                 <td className="px-3 text-right text-4xl font-bold tabular-nums">
-                  {r.split.known ? fI(r.split.boxes ?? 0) : '—'}
+                  {r.split.known ? fI(r.split.boxes ?? 0) : r.rawBoxes ? fI(r.rawBoxes) : '—'}
                 </td>
                 <td className="pl-3 text-right text-4xl font-bold tabular-nums">
                   {r.split.known ? fI(r.split.loose) : '—'}

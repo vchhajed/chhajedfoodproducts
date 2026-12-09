@@ -95,7 +95,7 @@ export default function ProductCatalogInteractive({ initialProducts }: ProductCa
   });
 
   const filters: Filters = {
-    brands: ['Divya Kamal', 'Divya Samrat', 'Tajmahak', 'Yuhvi'],
+    brands: ['Divya Kamal', 'Divya Samrat', 'Tajmahak', 'Yuhvi', 'Nutgold'],
     categories: ['Dips & Spreads', 'Syrups', 'Chatni', 'Fragrances', 'Nuts & Seeds', 'Snacks', 'Pasta'],
     dietary: ['Vegetarian', 'Vegan', 'Gluten-Free', 'Protein-Rich'],
     prepTime: ['Ready to use', 'Ready to eat', '8-10 mins', '10-12 mins']
