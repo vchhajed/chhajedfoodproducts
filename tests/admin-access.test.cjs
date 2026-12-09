@@ -76,6 +76,9 @@ test('admins reach everything; others only their sections; users page is admin-o
   assert.ok(session.canAccess(editor, 'parties'));
   assert.ok(!session.canAccess(editor, 'inquiries'));
   assert.ok(!session.canAccess(editor, 'users'));
+  assert.ok(session.canAccess(admin, 'sales'));
+  assert.ok(!session.canAccess({ admin: false, sections: ['products', 'parties', 'inquiries', 'growth'] }, 'sales'));
+  assert.equal(session.areaForPath('/admin/sales'), 'sales');
   assert.equal(session.areaForPath('/admin'), 'products');
   assert.equal(session.areaForPath('/admin/parties/'), 'parties');
   assert.equal(session.areaForPath('/admin/users'), 'users');

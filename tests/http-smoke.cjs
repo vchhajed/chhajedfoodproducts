@@ -46,7 +46,10 @@ async function main() {
     const login = await get('/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'smoke-test-admin', password: 'local-test-only' }) });
     assert.equal(login.status, 200);
     const cookie = login.headers.get('set-cookie').split(';')[0];
-    for (const route of ['/admin/parties', '/admin/growth', '/admin/inquiries']) assert.equal((await get(route, { headers: { cookie } })).status, 200);
+    for (const route of ['/admin/parties', '/admin/growth', '/admin/inquiries', '/admin/sales']) assert.equal((await get(route, { headers: { cookie } })).status, 200);
+    assert.equal((await get('/admin/sales')).status, 307);
+    const salesHtml = await (await get('/admin/sales', { headers: { cookie } })).text();
+    assert(salesHtml.includes('Sales &amp; production'));
     console.log('New admin pages open with a valid test session: passed');
     assert.equal((await get('/api/admin/parties', { headers: { cookie } })).status, 503);
     const inquiry = await get('/api/inquiries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: 'Example Buyer', email: 'buyer@example.test', phone: '9000000000', inquiryType: 'bulk', message: 'Please send pack details.' }) });

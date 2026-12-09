@@ -7,10 +7,12 @@ import {
   ArrowRightOnRectangleIcon,
   Bars3Icon,
   ChartBarIcon,
+  ClipboardDocumentListIcon,
   CubeIcon,
   GlobeAltIcon,
   InboxIcon,
   MapPinIcon,
+  PresentationChartLineIcon,
   UserCircleIcon,
   UsersIcon,
   XMarkIcon,
@@ -33,6 +35,7 @@ const ICONS: Record<Section, Icon> = {
   parties: MapPinIcon,
   inquiries: InboxIcon,
   growth: ChartBarIcon,
+  orders: ClipboardDocumentListIcon,
 };
 
 interface NavItem {
@@ -49,6 +52,12 @@ const WORKSPACE: NavItem[] = (Object.keys(SECTION_INFO) as Section[]).map((s) =>
   icon: ICONS[s],
 }));
 const ADMINISTRATION: NavItem[] = [
+  {
+    href: '/admin/sales',
+    label: 'Sales & production',
+    area: 'sales',
+    icon: PresentationChartLineIcon,
+  },
   { href: '/admin/users', label: 'Users & access', area: 'users', icon: UsersIcon },
 ];
 const PERSONAL: NavItem = {
@@ -205,8 +214,10 @@ export default function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-background lg:pl-64">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-64">{sidebar}</aside>
+    <div className="min-h-screen bg-background lg:pl-64 print:pl-0">
+      <aside className="hidden print:hidden lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-64">
+        {sidebar}
+      </aside>
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
@@ -219,7 +230,7 @@ export default function AdminShell({
         </div>
       )}
 
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur sm:px-8">
+      <header className="print:hidden sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur sm:px-8">
         <button
           aria-label={open ? 'Close menu' : 'Open menu'}
           onClick={() => setOpen(!open)}
@@ -237,7 +248,7 @@ export default function AdminShell({
         </span>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 font-body">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 font-body print:max-w-none print:p-0">
         {needsArea && !canAccess(user, needsArea) ? (
           <p role="alert">You do not have access to this section.</p>
         ) : (
