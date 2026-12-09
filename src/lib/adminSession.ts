@@ -8,10 +8,10 @@ import { SignJWT, jwtVerify } from 'jose';
 export const ADMIN_COOKIE = 'cfp_admin';
 export const SESSION_DAYS = 7;
 
-export const SECTIONS = ['products', 'parties', 'inquiries', 'growth'] as const;
+export const SECTIONS = ['products', 'parties', 'inquiries', 'growth', 'orders'] as const;
 export type Section = (typeof SECTIONS)[number];
-/** 'users' is admin-only and is not a grantable section. */
-export type Area = Section | 'users';
+/** 'users' and 'sales' are admin-only and are not grantable sections. */
+export type Area = Section | 'users' | 'sales';
 
 export const SECTION_INFO: Record<Section, { label: string; href: string; hint: string }> = {
   products: { label: 'Products', href: '/admin', hint: 'Prices, stock, photos and product facts' },
@@ -25,6 +25,11 @@ export const SECTION_INFO: Record<Section, { label: string; href: string; hint: 
     label: 'Product visibility',
     href: '/admin/growth',
     hint: 'Search setup and integrations',
+  },
+  orders: {
+    label: 'Daily orders',
+    href: '/admin/orders',
+    hint: 'Enter orders, print the packing sheet, send the Tally file',
   },
 };
 
@@ -55,7 +60,8 @@ export function cleanSections(value: unknown): Section[] {
 
 export function canAccess(claims: Pick<SessionClaims, 'admin' | 'sections'>, area: Area): boolean {
   if (claims.admin) return true;
-  return area !== 'users' && claims.sections.includes(area);
+  if (area === 'users' || area === 'sales') return false;
+  return claims.sections.includes(area);
 }
 
 /** Which area a page path belongs to; null means any signed-in person may open it. */
@@ -65,7 +71,9 @@ export function areaForPath(pathname: string): Area | null {
   if (path.startsWith('/admin/parties')) return 'parties';
   if (path.startsWith('/admin/inquiries')) return 'inquiries';
   if (path.startsWith('/admin/growth')) return 'growth';
+  if (path.startsWith('/admin/orders')) return 'orders';
   if (path.startsWith('/admin/users')) return 'users';
+  if (path.startsWith('/admin/sales')) return 'sales';
   return null;
 }
 
