@@ -93,7 +93,12 @@ export interface SlipRow {
   code: string;
   sku_name: string;
   name: string;
+  name_hi: string;
   qty: number;
+  /** Pieces in one box, when the line is in boxes and the box size is set. */
+  per_box: number | null;
+  /** Total pieces behind the line when known (pieces, or boxes with a box size). */
+  pieces: number | null;
   /** Weight of one piece, for example "500 g". Empty when the item has no pack weight. */
   per: string;
   unit: 'Kg';
@@ -159,11 +164,11 @@ export function slipRows(
   boxSizes: Record<string, number> = {}
 ): {
   rows: SlipRow[];
-  totalQty: number;
+  totalPieces: number;
   totalKg: number;
 } {
   const rows: SlipRow[] = [];
-  let totalQty = 0;
+  let totalPieces = 0;
   let totalKg = 0;
   for (const l of lines) {
     const sku = SKU_BY_CODE.get(l.sku_code);
@@ -177,17 +182,20 @@ export function slipRows(
       code: sku.code,
       sku_name: sku.sku_name,
       name: sku.name_en,
+      name_hi: sku.name_hi,
       qty: l.qty_pieces,
       qty_unit: unit,
+      per_box: unit === 'box' && boxSizes[l.sku_code] ? boxSizes[l.sku_code] : null,
+      pieces,
       per: sku.pack_kg ? fmtWeight(sku.pack_kg) : '',
       unit: 'Kg',
       total_kg,
       note: l.note ?? '',
     });
-    if (unit === 'pcs') totalQty += l.qty_pieces;
+    totalPieces += pieces ?? 0;
     totalKg += total_kg ?? 0;
   }
-  return { rows, totalQty, totalKg: Math.round(totalKg * 1000) / 1000 };
+  return { rows, totalPieces, totalKg: Math.round(totalKg * 1000) / 1000 };
 }
 
 export const isDate = (v: unknown): v is string =>

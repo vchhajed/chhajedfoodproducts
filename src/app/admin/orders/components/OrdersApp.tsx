@@ -628,6 +628,10 @@ function SlipTab({
     );
   const shown = only === 'all' ? orders : orders.filter((o) => o.id === only);
   const [y, m, d] = date.split('-');
+  const unknownBoxes = shown.reduce(
+    (n, o) => n + o.lines.filter((l) => l.qty_unit === 'box' && !boxSizes[l.sku_code]).length,
+    0
+  );
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
@@ -649,63 +653,99 @@ function SlipTab({
           <p className="text-sm text-amber-800">Some orders are still drafts.</p>
         )}
       </div>
+      {unknownBoxes > 0 && (
+        <p className="mb-4 text-sm text-amber-800 print:hidden">
+          {unknownBoxes} box line{unknownBoxes === 1 ? ' has' : 's have'} no pieces-per-box yet, so
+          the pieces and kg show “—”. Set them in “Box sizes”.
+        </p>
+      )}
       {shown.map((o) => {
-        const { rows, totalQty, totalKg } = slipRows(o.lines, boxSizes);
+        const { rows, totalPieces, totalKg } = slipRows(o.lines, boxSizes);
+        const cell = 'border border-black px-2 py-1.5';
+        const head = `${cell} bg-gray-100 text-center align-middle font-bold leading-tight`;
+        const hi = (t: string, en: string) => (
+          <>
+            <span className="block text-base">{t}</span>
+            <span className="block text-xs font-semibold">{en}</span>
+          </>
+        );
         return (
           <section
             key={o.id}
-            className="mb-8 max-w-3xl break-after-page bg-white p-6 text-black last:break-after-auto print:mb-0 print:max-w-none print:p-0"
+            className="mb-8 max-w-4xl break-after-page bg-white p-6 text-black last:break-after-auto print:mb-0 print:max-w-none print:p-0"
           >
             <header className="mb-3 flex items-end justify-between gap-4 border-b-2 border-black pb-2">
-              <h2 className="text-2xl font-bold">M/s. {o.customer}</h2>
+              <div>
+                <p className="text-sm font-semibold">ऑर्डर · Order</p>
+                <h2 className="text-2xl font-bold">M/s. {o.customer}</h2>
+              </div>
               <p className="whitespace-nowrap text-lg">
-                Date: {d}/{m}/{y.slice(2)}
+                <span className="text-sm font-semibold">दिनांक · Date: </span>
+                {d}/{m}/{y.slice(2)}
               </p>
             </header>
-            {o.note && <p className="mb-2 text-sm">Note: {o.note}</p>}
-            <table className="w-full border-collapse text-base">
+            {o.note && <p className="mb-2 text-sm print:hidden">Note: {o.note}</p>}
+            <table className="w-full table-fixed border-collapse border-2 border-black text-base">
+              <colgroup>
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '33%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '7%' }} />
+                <col style={{ width: '14%' }} />
+              </colgroup>
               <thead>
-                <tr className="border-y-2 border-black text-left">
-                  <th className="px-2 py-1">Sr</th>
-                  <th className="px-2 py-1">Product Name</th>
-                  <th className="px-2 py-1">SKU</th>
-                  <th className="px-2 py-1 text-right">Qty</th>
-                  <th className="px-2 py-1 text-right">Weight / Qty</th>
-                  <th className="px-2 py-1">Unit</th>
-                  <th className="px-2 py-1 text-right">Total Kg</th>
+                <tr>
+                  <th className={head}>{hi('क्र.', 'Sr')}</th>
+                  <th className={head}>{hi('माल का नाम', 'Product Name')}</th>
+                  <th className={head}>{hi('मात्रा', 'Qty')}</th>
+                  <th className={head}>{hi('नग / बॉक्स', 'Pcs / box')}</th>
+                  <th className={head}>{hi('कुल नग', 'Total pcs')}</th>
+                  <th className={head}>{hi('वज़न / नग', 'Weight / pc')}</th>
+                  <th className={head}>{hi('यूनिट', 'Unit')}</th>
+                  <th className={head}>{hi('कुल किलो', 'Total kg')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.sr} className="break-inside-avoid border-b border-gray-400 align-top">
-                    <td className="px-2 py-1">{r.sr}</td>
-                    <td className="px-2 py-1">{r.name}</td>
-                    <td className="px-2 py-1 text-xs">
-                      <span className="block font-semibold">{r.code}</span>
-                      <span className="block font-mono">{r.sku_name}</span>
-                      {r.note && <span className="block text-amber-800">{r.note}</span>}
+                  <tr key={r.sr} className="break-inside-avoid align-middle">
+                    <td className={`${cell} text-center`}>{r.sr}</td>
+                    <td className={cell}>
+                      <span className="block text-base font-bold leading-snug">{r.name_hi}</span>
+                      <span className="block text-xs leading-snug">{r.name}</span>
                     </td>
-                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
-                      {fI(r.qty)}
-                      {r.qty_unit !== 'pcs' && <span className="font-normal"> {r.qty_unit}</span>}
+                    <td className={`${cell} whitespace-nowrap text-center font-bold tabular-nums`}>
+                      {fI(r.qty)} {r.qty_unit}
                     </td>
-                    <td className="px-2 py-1 text-right tabular-nums">{r.per || '—'}</td>
-                    <td className="px-2 py-1">{r.unit}</td>
-                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
+                    <td className={`${cell} text-center tabular-nums`}>
+                      {r.qty_unit === 'box' ? (r.per_box ? fI(r.per_box) : '—') : ''}
+                    </td>
+                    <td className={`${cell} text-center tabular-nums`}>
+                      {r.pieces === null ? '—' : fI(r.pieces)}
+                    </td>
+                    <td className={`${cell} whitespace-nowrap text-center tabular-nums`}>
+                      {r.per || '—'}
+                    </td>
+                    <td className={`${cell} text-center`}>{r.unit}</td>
+                    <td className={`${cell} whitespace-nowrap text-center font-bold tabular-nums`}>
                       {r.total_kg === null ? '—' : `${fI(r.total_kg)} kg`}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-black font-bold">
-                  <td className="px-2 py-1" colSpan={3}>
-                    Total
+                <tr className="font-bold">
+                  <td className={cell} colSpan={4}>
+                    कुल · Total
                   </td>
-                  <td className="px-2 py-1 text-right tabular-nums">{fI(totalQty)}</td>
-                  <td className="px-2 py-1" />
-                  <td className="px-2 py-1">Kg</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{fI(totalKg)} kg</td>
+                  <td className={`${cell} text-center tabular-nums`}>{fI(totalPieces)}</td>
+                  <td className={cell} />
+                  <td className={`${cell} text-center`}>Kg</td>
+                  <td className={`${cell} whitespace-nowrap text-center tabular-nums`}>
+                    {fI(totalKg)} kg
+                  </td>
                 </tr>
               </tfoot>
             </table>
