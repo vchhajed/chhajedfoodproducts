@@ -143,7 +143,7 @@ test('same product in different sizes is one family, and Special has a 1 kg pack
 });
 
 test('order slip shows qty, weight per piece, unit and total kg', () => {
-  const { rows, totalQty, totalKg } = orders.slipRows([
+  const { rows, totalPieces, totalKg } = orders.slipRows([
     { sku_code: 'S005', qty_pieces: 30 }, // Pineapple sweet coconut flakes, 500 g pouch
     { sku_code: 'S146', qty_pieces: 4 }, // Special Mulberry dip, 1 kg
     { sku_code: 'S056', qty_pieces: 2 }, // Oil: no pack weight
@@ -157,7 +157,7 @@ test('order slip shows qty, weight per piece, unit and total kg', () => {
     ]
   );
   assert.equal(rows[0].sku_name, 'DS-SCF-PINEAPPLE-500G');
-  assert.equal(totalQty, 36);
+  assert.equal(totalPieces, 36);
   assert.equal(totalKg, 19);
 });
 
@@ -252,4 +252,26 @@ test('Tally csv converts boxes with a known size and flags the rest', () => {
   const rows = csv.trim().split('\r\n');
   assert.match(rows[1], /,96,Nos,/);
   assert.match(rows[2], /,5,Box,"Ordered in box, box size not set \| \+15 pcs"$/);
+});
+
+test('slip shows pieces per box and total pieces for box lines, and dashes when unknown', () => {
+  const { rows, totalPieces, totalKg } = orders.slipRows(
+    [
+      { sku_code: 'S150', qty_pieces: 2, qty_unit: 'box' },
+      { sku_code: 'S099', qty_pieces: 1, qty_unit: 'box' },
+      { sku_code: 'S007', qty_pieces: 5, qty_unit: 'pcs' },
+    ],
+    { S150: 48 }
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.per_box, r.pieces, r.total_kg]),
+    [
+      [48, 96, 17.28],
+      [null, null, null],
+      [null, 5, 3.75],
+    ]
+  );
+  assert.match(rows[0].name_hi, /[ऀ-ॿ]/);
+  assert.equal(totalPieces, 101);
+  assert.equal(totalKg, 21.03);
 });
