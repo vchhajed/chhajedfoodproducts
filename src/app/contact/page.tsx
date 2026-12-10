@@ -5,7 +5,6 @@ import ContactMethods from './components/ContactMethods';
 import InquiryForm from './components/InquiryForm';
 // import RegionalContacts from './components/RegionalContacts'; // REMOVED: Mock contact data
 import OfficeLocation from './components/OfficeLocation';
-import EmergencyContact from './components/EmergencyContact';
 import FAQSection from './components/FAQSection';
 import Footer from './components/Footer';
 
@@ -26,7 +25,6 @@ export default function ContactPage() {
         </div>
         {/* <RegionalContacts /> */}
         <OfficeLocation />
-        <EmergencyContact />
         <div id="faq">
           <FAQSection />
         </div>
