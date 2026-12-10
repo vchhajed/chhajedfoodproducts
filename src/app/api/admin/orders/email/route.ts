@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/adminAuth';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { authProblem, json, readJson } from '@/lib/adminApi';
 import { isDate, tallyCsv } from '@/lib/orders';
-import { OrdersDbError, getSetting, isEmail, loadOrders } from '@/lib/ordersDb';
+import { OrdersDbError, getSetting, isEmail, loadBoxSizes, loadOrders } from '@/lib/ordersDb';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (!to || !isEmail(to)) return json({ error: 'Enter the Tally person’s email address.' }, 400);
     const orders = await loadOrders(db, body.date);
     if (!orders.length) return json({ error: 'There are no orders on this date.' }, 404);
-    const csv = '﻿' + tallyCsv(orders);
+    const csv = '﻿' + tallyCsv(orders, await loadBoxSizes(db));
     const drafts = orders.filter((o) => o.status !== 'final').length;
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

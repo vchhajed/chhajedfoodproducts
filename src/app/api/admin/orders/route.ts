@@ -42,6 +42,7 @@ export async function POST(req: Request) {
           customer: order.customer,
           note: order.note,
           status: order.status,
+          stage: order.stage,
           updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
           customer: order.customer,
           note: order.note,
           status: order.status,
+          stage: order.stage,
           created_by: me.email,
         })
         .select('id')
@@ -65,9 +67,16 @@ export async function POST(req: Request) {
       if (error || !data) throw new OrdersDbError();
       id = data.id as string;
     }
-    const { error: lineError } = await db
-      .from('cfp_order_lines')
-      .insert(order.lines.map((l) => ({ order_id: id, ...l })));
+    const { error: lineError } = await db.from('cfp_order_lines').insert(
+      order.lines.map((l) => ({
+        order_id: id,
+        sku_code: l.sku_code,
+        qty_pieces: l.qty_pieces,
+        qty_unit: l.qty_unit ?? 'pcs',
+        packed: !!l.packed,
+        note: l.note ?? '',
+      }))
+    );
     if (lineError) {
       if (!order.id) await db.from('cfp_orders').delete().eq('id', id);
       throw new OrdersDbError('Could not save the items. Nothing was changed.', 500);

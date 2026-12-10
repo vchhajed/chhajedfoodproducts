@@ -38,3 +38,6 @@ turbo/
 # Local secrets (never committed)
 .env.local
 .env*.local
+
+# Private one-off data loads (customer names, phones, addresses): never commit
+supabase/one-off/
